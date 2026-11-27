@@ -5,6 +5,7 @@ import { XP_MILESTONES } from "@/components/XPProgress";
 import { useProfileStore } from "@/lib/profile-store";
 import { orchestrateNextExperience, type ChatB2KAction } from "@/lib/chatb2k-engine";
 import { supabase } from "@/lib/supabase-browser";
+import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/_shell/today")({ component: TodayPage });
 
@@ -23,6 +24,8 @@ type ChatMessage = { role: "user" | "b2k"; text: string };
 
 function TodayPage() {
   const { current } = useProfileStore();
+  const { user, isAdmin } = useAuth();
+  const showCEOTrialControl = user?.email?.trim().toLowerCase() === "ceo@resofit.fit" && isAdmin;
   const [serverState, setServerState] = useState<MemberState | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
@@ -164,6 +167,12 @@ function TodayPage() {
 
   return (
     <section className="space-y-4">
+      {showCEOTrialControl && (
+        <Link to="/ceo-test-trial" className="glass-card-gold flex items-center justify-between gap-3 rounded-2xl p-4">
+          <div><p className="text-[9px] font-bold uppercase tracking-[0.25em] text-gold">CEO · Account operations</p><p className="mt-1 text-sm font-semibold">Test account trial renewal</p><p className="mt-1 text-[10px] text-muted-foreground">Protected 7-day renewal control · independent of Admin toggle</p></div>
+          <span className="shrink-0 rounded-lg gold-bg px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-background">Open</span>
+        </Link>
+      )}
       <div className="glass-card rounded-3xl p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
