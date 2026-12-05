@@ -32,7 +32,7 @@ export function BiometricCheckIn() {
       return () => { active = false; };
     }
     setLoading(true);
-    void supabase.functions.invoke("resofit-member-checkin", { body: { action: "list" } })
+    void supabase.functions.invoke("resofit-member-provision", { body: { action: "checkin_list" } })
       .then(({ data, error: requestError }) => {
         if (!active) return;
         if (requestError) throw requestError;
@@ -60,8 +60,8 @@ export function BiometricCheckIn() {
     setError("");
     setNotice("");
     try {
-      const { data, error: requestError } = await supabase.functions.invoke("resofit-member-checkin", {
-        body: { action: "create", ...values },
+      const { data, error: requestError } = await supabase.functions.invoke("resofit-member-provision", {
+        body: { action: "checkin_create", ...values },
       });
       if (requestError) throw requestError;
       if (!data?.ok || !data?.checkin) throw new Error(data?.error || "The server did not confirm this check-in.");
