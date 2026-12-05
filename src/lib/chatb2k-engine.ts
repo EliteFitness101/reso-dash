@@ -107,28 +107,8 @@ export function rankRecommendations(state: ChatB2KStateInput): ChatB2KAction[] {
     });
   }
 
-  // Day 7 commercial boundary: the upgrade is still gated by verified journey state.
-  if (state.dayCount >= 7 || state.currentPhase === "day_7_milestone") {
-    pool.unshift({
-      id: "nba-day7-upgrade",
-      type: "UPGRADE",
-      title: "7-Day Reset Milestone Achieved",
-      subtitle: "Your consistency unlocks the next personalized progression layer. Upgrade only when the matched product is available.",
-      xpReward: 250,
-      durationOrPortion: "4-Week progression",
-      ctaText: "Claim Milestone Upgrade",
-      productMatch: {
-        id: "rf-sculpt-001",
-        sku: "RF-RES-KIT-01",
-        name: "ResoFlex™ Sculpting & Resistance Kit",
-        priceNGN: 22000,
-        inStock: true,
-        category: "Hardware",
-        shopUrl: "https://shop.resofit.fit/products/resoflex-kit",
-        image: "/assets/products/resoflex-kit.jpg",
-      },
-    });
-  }
+  // Commercial offers are supplied by the live catalog and entitlement services.
+  // This recommendation layer must not fabricate stock, price, or purchase links.
 
   return pool;
 }
