@@ -103,7 +103,7 @@ function TodayPage() {
     setChatBusy(true);
     setChatError("");
     try {
-      const { data, error } = await supabase.functions.invoke("resofit-member-chat", {
+      const { data, error } = await supabase.functions.invoke("chatb2k-live-assistant", {
         body: { message, history },
       });
       if (error) throw error;
