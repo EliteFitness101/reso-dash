@@ -97,6 +97,36 @@ Deno.serve(async (req: Request) => {
     const member = await ensureMemberState(user);
     const action = String(body.action ?? "provision");
     if (action === "provision") return json({ ok: true, member }, 200, origin);
+
+    if (action === "checkin_list") {
+      const { data, error } = await admin.from("resofit_member_checkins")
+        .select("id,measured_at,weight_kg,waist_cm,arm_cm,energy")
+        .eq("user_id", user.id)
+        .order("measured_at", { ascending: false })
+        .limit(30);
+      if (error) return json({ error: "CHECKIN_HISTORY_UNAVAILABLE" }, 503, origin);
+      return json({ ok: true, checkins: data ?? [] }, 200, origin);
+    }
+
+    if (action === "checkin_create") {
+      const weight = Number(body.weight_kg);
+      const waist = Number(body.waist_cm);
+      const arm = Number(body.arm_cm);
+      const energy = Number(body.energy);
+      if (!Number.isFinite(weight) || weight < 25 || weight > 350 ||
+          !Number.isFinite(waist) || waist < 30 || waist > 250 ||
+          !Number.isFinite(arm) || arm < 10 || arm > 100 ||
+          !Number.isInteger(energy) || energy < 1 || energy > 10) {
+        return json({ error: "INVALID_CHECKIN_MEASUREMENTS" }, 400, origin);
+      }
+      const { data, error } = await admin.from("resofit_member_checkins")
+        .insert({ user_id: user.id, weight_kg: Number(weight.toFixed(2)), waist_cm: Number(waist.toFixed(2)), arm_cm: Number(arm.toFixed(2)), energy })
+        .select("id,measured_at,weight_kg,waist_cm,arm_cm,energy")
+        .single();
+      if (error) return json({ error: "CHECKIN_SAVE_FAILED" }, 500, origin);
+      return json({ ok: true, checkin: data }, 201, origin);
+    }
+
     if (action !== "complete_onboarding") return json({ error: "UNKNOWN_ACTION" }, 400, origin);
 
     const intake = body.intake && typeof body.intake === "object" && !Array.isArray(body.intake)
