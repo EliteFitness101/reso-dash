@@ -19,16 +19,12 @@ type MemberState = {
   equipment_access: string;
 };
 
-type ChatMessage = { role: "user" | "b2k"; text: string };
-
 function TodayPage() {
   const { user, isAdmin } = useAuth();
   const showCEOTrialControl = user?.email?.trim().toLowerCase() === "ceo@resofit.fit" && isAdmin;
   const [serverState, setServerState] = useState<MemberState | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const [chatInput, setChatInput] = useState("");
-  const [chatLog, setChatLog] = useState<ChatMessage[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -115,11 +111,6 @@ function TodayPage() {
     } finally {
       setActionBusy(false);
     }
-  }
-
-  function handleChatSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setChatInput("");
   }
 
   if (!serverState) {
