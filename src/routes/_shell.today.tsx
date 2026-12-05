@@ -20,6 +20,7 @@ type MemberState = {
   primary_objective: string;
   equipment_access: string | null;
   dietary_restrictions?: string[] | null;
+  profile_verified: boolean;
 };
 
 function TodayPage() {
@@ -44,7 +45,7 @@ function TodayPage() {
 
       const { data, error } = await supabase
         .from("resofit_member_states")
-        .select("canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions")
+        .select("canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions,profile_verified")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -70,7 +71,7 @@ function TodayPage() {
     return () => { cancelled = true; };
   }, [user?.id]);
 
-  const name = serverState?.canonical_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Member";
+  const name = (serverState?.profile_verified ? serverState.canonical_name : null) || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Member";
   const goal = serverState?.primary_objective || "Personalized wellness progression";
   const dayCount = serverState?.day_count ?? 1;
   const xpTotal = serverState?.xp_total ?? 0;
@@ -85,7 +86,7 @@ function TodayPage() {
   }), [dayCount, goal, serverState?.current_phase, serverState?.equipment_access]);
 
   const nba = orchestration.nextBestAction;
-  const needsOnboarding = serverState?.primary_objective === "Awaiting onboarding";
+  const needsOnboarding = serverState?.profile_verified !== true;
 
 
 
