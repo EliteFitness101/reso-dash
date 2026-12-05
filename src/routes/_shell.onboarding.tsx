@@ -94,6 +94,30 @@ function OnboardingPage() {
       const result = data as ServerPlanResult | null;
       if (!result?.ok || !result.plan_id || !result.plan) throw new Error(result?.error || "The server did not confirm that your personalized plan was saved.");
       setServerPlan(result);
+      const { data: memberSync, error: memberSyncError } = await supabase.functions.invoke("resofit-member-provision", {
+        body: {
+          action: "complete_onboarding",
+          product_sku: experience.product_sku,
+          intake: {
+            fullName: intake.fullName,
+            age: intake.age,
+            sex: intake.sex,
+            heightCm: intake.heightCm,
+            weightKg: intake.weightKg,
+            goal: intake.goal,
+            daysPerWeek: intake.daysPerWeek,
+            mealsPerDay: intake.mealsPerDay,
+            location: intake.location,
+            restrictions: intake.restrictions,
+            equipment: intake.equipment,
+          },
+        },
+      });
+      if (memberSyncError || !memberSync?.ok) {
+        setPlanError("Your personalized plan is saved. Your member dashboard profile could not sync yet; reopen onboarding to retry.");
+      } else {
+        setPlanError("");
+      }
     } catch (error) {
       setPlanError(error instanceof Error ? error.message : "Plan generation failed. Your entitlement and saved plan were not confirmed.");
     } finally { setGenerating(false); }

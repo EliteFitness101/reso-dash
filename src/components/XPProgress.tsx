@@ -31,11 +31,11 @@ export function XPProgress() {
       }
       const { data, error } = await supabase
         .from("resofit_member_states")
-        .select("xp_total,day_count,tier")
+        .select("xp_total,day_count,tier,profile_verified")
         .eq("user_id", user.id)
         .maybeSingle();
       if (!active) return;
-      if (!error && data) {
+      if (!error && data?.profile_verified === true) {
         setState({
           xp: Number(data.xp_total ?? 0),
           dayCount: Number(data.day_count ?? 0),

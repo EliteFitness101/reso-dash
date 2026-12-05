@@ -47,9 +47,11 @@ export interface ChatB2KOrchestration {
  * It does not infer ancestry, identity, health status, or cultural lineage.
  */
 export function rankRecommendations(state: ChatB2KStateInput): ChatB2KAction[] {
-  const equipment = state.equipmentAccess && state.equipmentAccess !== "minimal"
+  const equipment = state.equipmentAccess === "available"
     ? "your available equipment"
-    : "your bodyweight";
+    : state.equipmentAccess === "minimal"
+      ? "bodyweight movements"
+      : "a setup you can access";
 
   const pool: ChatB2KAction[] = [
     {
