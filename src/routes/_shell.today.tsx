@@ -29,7 +29,8 @@ function TodayPage() {
   useEffect(() => {
     let cancelled = false;
     async function hydrate() {
-      if (!supabase) return;
+      setServerState(null);
+      if (!supabase || !user) return;
       const { data: userData } = await supabase.auth.getUser();
       const user = userData.user;
       if (!user) return;
@@ -54,7 +55,7 @@ function TodayPage() {
     }
     void hydrate();
     return () => { cancelled = true; };
-  }, []);
+  }, [user?.id]);
 
   const name = serverState?.canonical_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Member";
   const goal = serverState?.primary_objective || "Personalized wellness progression";
