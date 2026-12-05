@@ -2,7 +2,6 @@ import { ArrowRight, CheckCircle2, Dumbbell, HeartPulse, MessageCircle, Sparkles
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { XP_MILESTONES } from "@/components/XPProgress";
-import { useProfileStore } from "@/lib/profile-store";
 import { orchestrateNextExperience, type ChatB2KAction } from "@/lib/chatb2k-engine";
 import { supabase } from "@/lib/supabase-browser";
 import { useAuth } from "@/lib/auth-context";
@@ -23,7 +22,6 @@ type MemberState = {
 type ChatMessage = { role: "user" | "b2k"; text: string };
 
 function TodayPage() {
-  const { current } = useProfileStore();
   const { user, isAdmin } = useAuth();
   const showCEOTrialControl = user?.email?.trim().toLowerCase() === "ceo@resofit.fit" && isAdmin;
   const [serverState, setServerState] = useState<MemberState | null>(null);
@@ -56,28 +54,14 @@ function TodayPage() {
         return;
       }
 
-      const intake = current?.intake;
-      const payload = {
-        user_id: user.id,
-        canonical_name: intake?.fullName || user.user_metadata?.full_name || user.email || "ResoFit Member",
-        primary_objective: intake?.goal || "Personalized wellness progression",
-        location: intake?.location === "gym" ? "Gym" : intake?.location === "hybrid" ? "Hybrid" : "Home",
-        equipment_access: intake?.equipment?.length ? "available" : "minimal",
-        budget_tier: "Core",
-      };
-      const { data: created, error: insertError } = await supabase
-        .from("resofit_member_states")
-        .insert(payload)
-        .select("canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access")
-        .single();
-      if (!cancelled && !insertError && created) setServerState(created as MemberState);
+      // Member-state provisioning is server-owned. The browser must not bypass its RLS policy.
     }
     void hydrate();
     return () => { cancelled = true; };
-  }, [current]);
+  }, []);
 
-  const name = serverState?.canonical_name || current?.intake?.fullName?.split(" ")[0] || "there";
-  const goal = serverState?.primary_objective || current?.intake?.goal || "Personalized wellness progression";
+  const name = serverState?.canonical_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Member";
+  const goal = serverState?.primary_objective || "Personalized wellness progression";
   const dayCount = serverState?.day_count ?? 1;
   const xpTotal = serverState?.xp_total ?? 0;
   const tier = serverState?.tier ?? "Foundation";
@@ -86,18 +70,13 @@ function TodayPage() {
     dayCount,
     currentPhase: serverState?.current_phase ?? "onboarding",
     primaryObjective: goal,
-    equipmentAccess: serverState?.equipment_access ?? (current?.intake?.equipment?.length ? "available" : "minimal"),
+    equipmentAccess: serverState?.equipment_access ?? "minimal",
     budgetTier: "Core",
-  }), [current?.intake?.equipment, dayCount, goal, serverState?.current_phase, serverState?.equipment_access]);
+  }), [dayCount, goal, serverState?.current_phase, serverState?.equipment_access]);
 
   const nba = orchestration.nextBestAction;
 
-  useEffect(() => {
-    setChatLog([{
-      role: "b2k",
-      text: `Hello ${name}. I've evaluated your Day ${dayCount} state around ${goal}. What are we conquering today?`,
-    }]);
-  }, [name, dayCount, goal]);
+
 
   async function completeAction(item: ChatB2KAction) {
     if (!supabase) {
@@ -140,25 +119,16 @@ function TodayPage() {
 
   function handleChatSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const text = chatInput.trim();
-    if (!text) return;
-    setChatLog((prev) => [...prev, { role: "user", text }]);
     setChatInput("");
-    window.setTimeout(() => {
-      setChatLog((prev) => [...prev, {
-        role: "b2k",
-        text: `I’m processing “${text}” against your current state. Your highest-priority next step is “${nba.title}”. ${nba.subtitle}`,
-      }]);
-    }, 350);
   }
 
-  if (!current && !serverState) {
+  if (!serverState) {
     return (
       <section className="space-y-4">
         <div className="glass-card-gold rounded-3xl p-6">
           <p className="text-[10px] uppercase tracking-[0.3em] text-gold">ChatB2K™ Personal Companion</p>
           <h1 className="mt-2 font-display text-2xl font-semibold leading-tight">Welcome. Let’s make today simple.</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Your companion learns what matters to you, then turns it into one clear next step across movement, food, recovery and progress.</p>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Sign in with an account that has an active member record. Your dashboard will load only verified, account-linked progress.</p>
           <Link to="/onboarding" className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl gold-bg py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-background">Personalize My Journey <ArrowRight size={15} /></Link>
         </div>
       </section>
@@ -231,9 +201,8 @@ function TodayPage() {
       </div>
 
       <section id="chatb2k" className="glass-card rounded-3xl p-4 space-y-3 backdrop-blur-md">
-        <div className="flex items-center justify-between border-b border-border pb-2"><span className="flex items-center gap-2 text-xs font-bold"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> ASK CHATB2K™</span><span className="text-[9px] font-mono uppercase text-muted-foreground">Context active</span></div>
-        <div className="max-h-44 space-y-2 overflow-y-auto pr-1 text-xs">{chatLog.map((msg, index) => <div key={`${msg.role}-${index}`} className={`max-w-[88%] rounded-xl border p-2.5 ${msg.role === "user" ? "ml-auto border-gold/30 bg-gold/10 text-white" : "border-zinc-700/50 bg-zinc-800/80 text-zinc-300"}`}>{msg.text}</div>)}</div>
-        <form onSubmit={handleChatSubmit} className="flex gap-2"><input value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="Ask: What should I do today?" className="flex-1 rounded-xl border border-zinc-800 bg-black/70 px-3 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:border-gold focus:outline-none" /><button type="submit" className="rounded-xl bg-gold px-4 py-2.5 text-xs font-bold text-background">Send</button></form>
+        <div className="flex items-center justify-between border-b border-border pb-2"><span className="flex items-center gap-2 text-xs font-bold"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> ASK CHATB2K™</span><span className="text-[9px] font-mono uppercase text-muted-foreground">Connection not verified</span></div>
+        <p className="text-xs leading-5 text-muted-foreground">Live member chat is unavailable until a customer-safe ChatB2K endpoint is connected. This panel will not simulate replies or claim that a message was processed.</p>
       </section>
 
       <div className="glass-card rounded-3xl p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[0.25em] text-gold">Milestone engine</p><h2 className="mt-1 font-display text-lg font-semibold">Earn XP by doing, not browsing.</h2></div><span className="font-mono text-[10px] text-muted-foreground">{XP_MILESTONES.length} milestones</span></div><p className="mt-2 text-xs leading-5 text-muted-foreground">Completion is accepted only after the server-authoritative XP RPC succeeds.</p></div>
