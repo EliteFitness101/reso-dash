@@ -27,7 +27,7 @@ export function AppHeader() {
               <circle
                 cx="22" cy="22" r="19"
                 stroke="url(#g)" strokeWidth="2" fill="none"
-                strokeDasharray={`$0 119.4`}
+                strokeDasharray="0 119.4"
                 strokeLinecap="round"
               />
               <defs>
