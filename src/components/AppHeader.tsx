@@ -21,23 +21,8 @@ export function AppHeader() {
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Member</p>
             <p className="font-display text-sm font-semibold">{displayName}</p>
           </div>
-          <div className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-card">
-            <svg className="absolute inset-0 -rotate-90" viewBox="0 0 44 44">
-              <circle cx="22" cy="22" r="19" stroke="currentColor" strokeWidth="2" className="text-border" fill="none" />
-              <circle
-                cx="22" cy="22" r="19"
-                stroke="url(#g)" strokeWidth="2" fill="none"
-                strokeDasharray="0 119.4"
-                strokeLinecap="round"
-              />
-              <defs>
-                <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="#E6C45A" />
-                  <stop offset="100%" stopColor="#B8941F" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <span className="font-display text-xs font-bold gold-text tabular">•</span>
+          <div className="grid h-11 w-11 place-items-center rounded-full border border-gold/30 bg-gold/10 font-display text-sm font-semibold text-gold">
+            {displayName.trim().slice(0, 1).toUpperCase()}
           </div>
         </div>
       </div>
