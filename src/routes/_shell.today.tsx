@@ -80,11 +80,12 @@ function TodayPage() {
     dayCount,
     currentPhase: serverState?.current_phase ?? "onboarding",
     primaryObjective: goal,
-    equipmentAccess: serverState?.equipment_access ?? "minimal",
+    equipmentAccess: serverState?.equipment_access ?? "not_specified",
     budgetTier: null,
   }), [dayCount, goal, serverState?.current_phase, serverState?.equipment_access]);
 
   const nba = orchestration.nextBestAction;
+  const needsOnboarding = serverState?.primary_objective === "Awaiting onboarding";
 
 
 
@@ -193,6 +194,14 @@ function TodayPage() {
         </div>
       </div>
 
+      {needsOnboarding ? (
+        <section className="glass-card-gold rounded-3xl p-5 space-y-3">
+          <p className="text-[10px] uppercase tracking-[0.28em] text-gold">Personalization required</p>
+          <h2 className="font-display text-xl font-semibold">Build your member profile</h2>
+          <p className="text-sm leading-6 text-muted-foreground">Your account is ready. Add your own goals, training setup and food preferences before we recommend a personalized daily action.</p>
+          <Link to="/onboarding" className="flex w-full items-center justify-center gap-2 rounded-xl gold-bg py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-background">Complete onboarding <ArrowRight size={15} /></Link>
+        </section>
+      ) : <>
       <div className="glass-card-gold rounded-3xl p-5">
         <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.28em] text-gold"><Sparkles size={13} /> Next Best Action</div>
         <h2 className="mt-2 font-display text-xl font-semibold">{nba.title}</h2>
@@ -221,6 +230,7 @@ function TodayPage() {
         <div className="flex items-center justify-between px-1"><h2 className="text-[10px] font-mono uppercase tracking-[0.25em] text-muted-foreground">Today's Orchestrated Pillars</h2><span className="text-[9px] text-muted-foreground">{orchestration.secondaryActions.length} supporting actions</span></div>
         {orchestration.secondaryActions.map((item) => <div key={item.id} className="glass-card rounded-2xl p-3.5"><div className="flex items-center justify-between gap-3"><div><span className="text-[9px] font-mono uppercase text-gold">{item.type} · +{item.xpReward} XP</span><p className="mt-0.5 text-xs font-bold">{item.title}</p><p className="mt-1 text-[10px] text-muted-foreground">{item.durationOrPortion}</p></div><button type="button" disabled={actionBusy} onClick={() => void completeAction(item)} className="shrink-0 rounded-lg bg-zinc-800 px-3 py-2 text-[10px] font-bold text-zinc-200 disabled:opacity-50">Complete</button></div></div>)}
       </div>
+      </>}
 
       <div className="grid grid-cols-2 gap-3">
         <ActionCard icon={<Dumbbell size={17} />} title="Move" text="Training & mobility" href="/training" />
