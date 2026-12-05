@@ -14,7 +14,7 @@ const headers = (origin: string) => ({
 const json = (body: unknown, status = 200, origin = "") =>
   new Response(JSON.stringify(body), { status, headers: { ...headers(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
-const MEMBER_FIELDS = "id,user_id,canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions";
+const MEMBER_FIELDS = "id,user_id,canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions,profile_verified";
 
 const admin = URL && SERVICE_KEY
   ? createClient(URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -33,6 +33,7 @@ async function ensureMemberState(user: any) {
   const inserted = await admin.from("resofit_member_states").insert({
     user_id: user.id,
     canonical_name: canonicalName,
+    profile_verified: false,
     tier: "Foundation",
     gender: null,
     age_cohort: null,
@@ -184,9 +185,10 @@ Deno.serve(async (req: Request) => {
     const fullName = typeof intake.fullName === "string" ? intake.fullName.trim().slice(0, 120) : "";
     const update: Record<string, unknown> = {
       primary_objective: objective,
+      profile_verified: true,
       gender: sex === "male" ? "masculine" : "feminine",
       location,
-      equipment_access: equipment.length ? "available" : "minimal",
+      equipment_access: equipment.length ? "available" : "not_specified",
       dietary_restrictions: restrictions,
       current_state_description: "Personalized plan saved",
       next_best_state_description: "Complete your next scheduled session",
