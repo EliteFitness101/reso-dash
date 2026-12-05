@@ -1,14 +1,5 @@
 export type DayType = "gym" | "home" | "rest";
 
-export const userProfile = {
-  name: "Maria",
-  role: "NYSC Corper / Teacher",
-  programWeeks: 4,
-  currentWeek: 1,
-  goal: "Rapid Body Recomposition",
-  dietaryRestrictions: ["onions"] as string[],
-};
-
 export const weekSchedule: { day: string; short: string; type: DayType; label: string }[] = [
   { day: "Monday", short: "Mon", type: "gym", label: "Push / Pull" },
   { day: "Tuesday", short: "Tue", type: "home", label: "Density Circuit" },
