@@ -14,13 +14,15 @@ const headers = (origin: string) => ({
 const json = (body: unknown, status = 200, origin = "") =>
   new Response(JSON.stringify(body), { status, headers: { ...headers(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
+const MEMBER_FIELDS = "id,user_id,canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions";
+
 const admin = URL && SERVICE_KEY
   ? createClient(URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
 
 async function ensureMemberState(user: any) {
   if (!admin) throw new Error("MEMBER_SERVICE_NOT_CONFIGURED");
-  const fields = "id,user_id,canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions";
+  const fields = MEMBER_FIELDS;
   const existing = await admin.from("resofit_member_states").select(fields).eq("user_id", user.id).maybeSingle();
   if (existing.error) throw new Error("MEMBER_STATE_READ_FAILED");
   if (existing.data) return existing.data;
@@ -196,7 +198,7 @@ Deno.serve(async (req: Request) => {
       .from("resofit_member_states")
       .update(update)
       .eq("user_id", user.id)
-      .select(fields)
+      .select(MEMBER_FIELDS)
       .single();
     if (updateError || !updated) return json({ error: "MEMBER_PROFILE_UPDATE_FAILED" }, 500, origin);
     return json({ ok: true, member: updated, plan_id: savedPlan.id }, 200, origin);
