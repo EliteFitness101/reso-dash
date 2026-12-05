@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: member, error: memberError } = await db
         .from("resofit_member_states")
-        .select("canonical_name,primary_objective,location,equipment_access,dietary_restrictions")
+        .select("canonical_name,primary_objective,location,equipment_access,dietary_restrictions,profile_verified")
         .eq("user_id", memberUser.id)
         .maybeSingle();
       if (memberError) return respond({ error: "Your member profile could not be loaded." }, 503);
@@ -130,7 +130,7 @@ Deno.serve(async (req: Request) => {
       }
       if (!memberApiKey) return respond({ error: "ChatB2K AI provider is not configured." }, 503);
 
-      const memberContext = member ? [
+      const memberContext = member?.profile_verified === true ? [
         "Member display name: " + member.canonical_name,
         "Stated objective: " + member.primary_objective,
         "Training location: " + (member.location ?? "not provided"),
