@@ -1,6 +1,6 @@
 import { ArrowRight, CheckCircle2, Dumbbell, HeartPulse, MessageCircle, Sparkles, Utensils } from "lucide-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { XP_MILESTONES } from "@/components/XPProgress";
 import { orchestrateNextExperience, type ChatB2KAction } from "@/lib/chatb2k-engine";
 import { supabase } from "@/lib/supabase-browser";
@@ -8,15 +8,18 @@ import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/_shell/today")({ component: TodayPage });
 
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
 type MemberState = {
   canonical_name: string;
   tier: "Foundation" | "LuxeGold" | "Sovereign_Elite";
   day_count: number;
   xp_total: number;
   current_phase: string;
-  location: string;
+  location: string | null;
   primary_objective: string;
-  equipment_access: string;
+  equipment_access: string | null;
+  dietary_restrictions?: string[] | null;
 };
 
 function TodayPage() {
@@ -25,6 +28,10 @@ function TodayPage() {
   const [serverState, setServerState] = useState<MemberState | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatError, setChatError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +44,7 @@ function TodayPage() {
 
       const { data, error } = await supabase
         .from("resofit_member_states")
-        .select("canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access")
+        .select("canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions")
         .eq("user_id", user.id)
         .maybeSingle();
 
@@ -51,7 +58,13 @@ function TodayPage() {
         return;
       }
 
-      // Member-state provisioning is server-owned. The browser must not bypass its RLS policy.
+      const { data: provisioned, error: provisionError } = await supabase.functions.invoke("resofit-member-provision", { body: { action: "provision" } });
+      if (cancelled) return;
+      if (provisionError || !provisioned?.ok || !provisioned?.member) {
+        console.warn("[ResoFit] Secure member provisioning unavailable", provisionError?.message);
+        return;
+      }
+      setServerState(provisioned.member as MemberState);
     }
     void hydrate();
     return () => { cancelled = true; };
@@ -68,12 +81,41 @@ function TodayPage() {
     currentPhase: serverState?.current_phase ?? "onboarding",
     primaryObjective: goal,
     equipmentAccess: serverState?.equipment_access ?? "minimal",
-    budgetTier: "Core",
+    budgetTier: null,
   }), [dayCount, goal, serverState?.current_phase, serverState?.equipment_access]);
 
   const nba = orchestration.nextBestAction;
 
 
+
+  async function sendChatMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = chatInput.trim();
+    if (!message || chatBusy) return;
+    if (!supabase || !user) {
+      setChatError("Sign in to use your private member conversation.");
+      return;
+    }
+    const history = chatMessages.slice(-8);
+    setChatMessages((current) => [...current, { role: "user", content: message }]);
+    setChatInput("");
+    setChatBusy(true);
+    setChatError("");
+    try {
+      const { data, error } = await supabase.functions.invoke("resofit-member-chat", {
+        body: { message, history },
+      });
+      if (error) throw error;
+      if (!data?.ok || typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error(data?.error || "ChatB2K did not return a verified response.");
+      }
+      setChatMessages((current) => [...current, { role: "assistant", content: data.reply }]);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : "ChatB2K is temporarily unavailable. Your message was not processed.");
+    } finally {
+      setChatBusy(false);
+    }
+  }
 
   async function completeAction(item: ChatB2KAction) {
     if (!supabase) {
@@ -193,8 +235,18 @@ function TodayPage() {
       </div>
 
       <section id="chatb2k" className="glass-card rounded-3xl p-4 space-y-3 backdrop-blur-md">
-        <div className="flex items-center justify-between border-b border-border pb-2"><span className="flex items-center gap-2 text-xs font-bold"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> ASK CHATB2K™</span><span className="text-[9px] font-mono uppercase text-muted-foreground">Connection not verified</span></div>
-        <p className="text-xs leading-5 text-muted-foreground">Live member chat is unavailable until a customer-safe ChatB2K endpoint is connected. This panel will not simulate replies or claim that a message was processed.</p>
+        <div className="flex items-center justify-between border-b border-border pb-2"><span className="flex items-center gap-2 text-xs font-bold"><span className="h-2 w-2 rounded-full bg-emerald-500" /> ASK CHATB2K™</span><span className="text-[9px] font-mono uppercase text-muted-foreground">Authenticated member chat</span></div>
+        <div className="max-h-64 space-y-2 overflow-y-auto pr-1" aria-live="polite" aria-label="ChatB2K conversation">
+          {chatMessages.length === 0 && <p className="text-xs leading-5 text-muted-foreground">Ask about training, meal habits, recovery or consistency. ChatB2K uses only the profile details you have explicitly provided.</p>}
+          {chatMessages.map((item, index) => <div key={index} className={`max-w-[92%] whitespace-pre-wrap rounded-2xl border p-3 text-xs leading-5 ${item.role === "user" ? "ml-auto border-gold/30 bg-gold/10 text-foreground" : "border-border bg-background/40 text-muted-foreground"}`}>{item.content}</div>)}
+          {chatBusy && <p className="text-[10px] text-gold">ChatB2K is preparing a response…</p>}
+        </div>
+        {chatError && <p role="alert" className="text-xs text-red-400">{chatError}</p>}
+        <form onSubmit={sendChatMessage} className="flex gap-2">
+          <input value={chatInput} onChange={(event) => setChatInput(event.target.value)} maxLength={2000} placeholder="Ask ChatB2K…" aria-label="Message ChatB2K" className="min-w-0 flex-1 rounded-xl border border-border bg-background/50 px-3 py-3 text-xs outline-none focus:border-gold/60" />
+          <button type="submit" disabled={chatBusy || !chatInput.trim()} className="rounded-xl gold-bg px-4 py-3 text-xs font-bold text-background disabled:opacity-50">{chatBusy ? "…" : "Send"}</button>
+        </form>
+        <p className="text-[9px] text-muted-foreground">Private authenticated session · up to 20 messages per hour · conversation history stays in this session.</p>
       </section>
 
       <div className="glass-card rounded-3xl p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] uppercase tracking-[0.25em] text-gold">Milestone engine</p><h2 className="mt-1 font-display text-lg font-semibold">Earn XP by doing, not browsing.</h2></div><span className="font-mono text-[10px] text-muted-foreground">{XP_MILESTONES.length} milestones</span></div><p className="mt-2 text-xs leading-5 text-muted-foreground">Completion is accepted only after the server-authoritative XP RPC succeeds.</p></div>
