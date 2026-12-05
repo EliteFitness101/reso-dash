@@ -18,7 +18,7 @@ export function AppHeader() {
         </div>
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Operator</p>
+            <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Member</p>
             <p className="font-display text-sm font-semibold">{displayName}</p>
           </div>
           <div className="relative grid h-11 w-11 place-items-center rounded-full border border-border bg-card">
