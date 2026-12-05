@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 export type Sex = "male" | "female";
 export type Goal = "cut" | "recomp" | "bulk";
@@ -45,33 +45,10 @@ interface ProfileStore {
 }
 
 const Ctx = createContext<ProfileStore | null>(null);
-const KEY = "resoflex.subscribers.v1";
-const CUR_KEY = "resoflex.subscribers.current.v1";
-
 export function ProfileProvider({ children }: { children: ReactNode }) {
+  // Client state is a temporary editing buffer only. Supabase records remain authoritative.
   const [all, setAll] = useState<SubscriberProfile[]>([]);
   const [currentRsid, setCurrentRsid] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) setAll(JSON.parse(raw));
-      const cur = localStorage.getItem(CUR_KEY);
-      if (cur) setCurrentRsid(cur);
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(all));
-    } catch {}
-  }, [all]);
-
-  useEffect(() => {
-    try {
-      if (currentRsid) localStorage.setItem(CUR_KEY, currentRsid);
-    } catch {}
-  }, [currentRsid]);
 
   const value = useMemo<ProfileStore>(() => {
     const current = all.find((p) => p.rsid === currentRsid) ?? null;
@@ -108,10 +85,6 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       clear: () => {
         setAll([]);
         setCurrentRsid(null);
-        try {
-          localStorage.removeItem(KEY);
-          localStorage.removeItem(CUR_KEY);
-        } catch {}
       },
     };
   }, [all, currentRsid]);
