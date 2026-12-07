@@ -27,6 +27,8 @@ function TodayPage() {
   const { user, isAdmin } = useAuth();
   const showCEOTrialControl = user?.email?.trim().toLowerCase() === "ceo@resofit.fit" && isAdmin;
   const [serverState, setServerState] = useState<MemberState | null>(null);
+  const [memberLoadError, setMemberLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState("");
@@ -38,15 +40,21 @@ function TodayPage() {
     let cancelled = false;
     async function hydrate() {
       setServerState(null);
+      setMemberLoadError(null);
       if (!supabase || !user) return;
-      const { data: userData } = await supabase.auth.getUser();
-      const user = userData.user;
-      if (!user) return;
+
+      const { data: userData, error: authError } = await supabase.auth.getUser();
+      const authenticatedUser = userData.user;
+      if (cancelled) return;
+      if (authError || !authenticatedUser) {
+        setMemberLoadError("Your session could not be confirmed. Please sign in again.");
+        return;
+      }
 
       const { data, error } = await supabase
         .from("resofit_member_states")
         .select("canonical_name,tier,day_count,xp_total,current_phase,location,primary_objective,equipment_access,dietary_restrictions,profile_verified")
-        .eq("user_id", user.id)
+        .eq("user_id", authenticatedUser.id)
         .maybeSingle();
 
       if (cancelled) return;
@@ -54,22 +62,34 @@ function TodayPage() {
         setServerState(data as MemberState);
         return;
       }
+
+      // A browser-side SELECT error must not block the authenticated server-side
+      // fallback. The Edge Function validates the bearer token and reads/provisions
+      // only the member state belonging to that authenticated user.
       if (error) {
-        console.warn("[ChatB2K] Member state read failed", error);
-        return;
+        console.warn("[ChatB2K] Member state browser read failed; trying secure fallback", {
+          code: error.code,
+          status: error.details ? "query_error" : "read_error",
+        });
       }
 
-      const { data: provisioned, error: provisionError } = await supabase.functions.invoke("resofit-member-provision", { body: { action: "provision" } });
+      const { data: provisioned, error: provisionError } = await supabase.functions.invoke("resofit-member-provision", {
+        body: { action: "provision" },
+      });
       if (cancelled) return;
       if (provisionError || !provisioned?.ok || !provisioned?.member) {
-        console.warn("[ResoFit] Secure member provisioning unavailable", provisionError?.message);
+        console.warn("[ResoFit] Secure member provisioning unavailable", {
+          name: provisionError?.name,
+          message: provisionError?.message,
+        });
+        setMemberLoadError("We couldn't load your secure member record. Please retry. Your existing account and progress have not been changed.");
         return;
       }
       setServerState(provisioned.member as MemberState);
     }
     void hydrate();
     return () => { cancelled = true; };
-  }, [user?.id]);
+  }, [user?.id, loadAttempt]);
 
   const name = (serverState?.profile_verified ? serverState.canonical_name : null) || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Member";
   const goal = serverState?.primary_objective || "Personalized wellness progression";
@@ -164,8 +184,12 @@ function TodayPage() {
         <div className="glass-card-gold rounded-3xl p-6">
           <p className="text-[10px] uppercase tracking-[0.3em] text-gold">ChatB2K™ Personal Companion</p>
           <h1 className="mt-2 font-display text-2xl font-semibold leading-tight">Welcome. Let’s make today simple.</h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">Sign in with an account that has an active member record. Your dashboard will load only verified, account-linked progress.</p>
-          <Link to="/onboarding" className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl gold-bg py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-background">Personalize My Journey <ArrowRight size={15} /></Link>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{memberLoadError || "Loading your verified, account-linked member progress…"}</p>
+          {memberLoadError ? (
+            <button type="button" onClick={() => setLoadAttempt((attempt) => attempt + 1)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl gold-bg py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-background">Retry secure member lookup <ArrowRight size={15} /></button>
+          ) : (
+            <Link to="/onboarding" className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl gold-bg py-3.5 text-xs font-bold uppercase tracking-[0.16em] text-background">Personalize My Journey <ArrowRight size={15} /></Link>
+          )}
         </div>
       </section>
     );
