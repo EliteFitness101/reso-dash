@@ -19,6 +19,7 @@ function jwtClaims(token: string): Record<string, unknown> {
 export type CEORequestContext = {
   user: User;
   db: SupabaseClient;
+  userClient: SupabaseClient;
 };
 
 export async function requireCEORequest(request: Request): Promise<CEORequestContext> {
@@ -49,7 +50,7 @@ export async function requireCEORequest(request: Request): Promise<CEORequestCon
   const db = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  return { user: authData.user, db };
+  return { user: authData.user, db, userClient };
 }
 
 export function authErrorResponse(error: unknown) {
