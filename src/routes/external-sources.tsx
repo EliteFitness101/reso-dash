@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase-browser";
+import { CEOCommandNav } from "@/components/CEOCommandNav";
 import { RefreshCw, Search, ShieldCheck, Sparkles, ExternalLink } from "lucide-react";
 
 export const Route = createFileRoute("/external-sources")({ component: ExternalSourcesPage });
@@ -18,6 +19,7 @@ const slug = (s:string) => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^
 const unique = (a:string[]) => [...new Set(a)];
 function ExternalSourcesPage() {
   const auth = useAuth();
+  const privileged = Boolean(auth.session && auth.isSuperAdmin && auth.twoFactorVerified);
   const [rows,setRows] = useState<Row[]>([]);
   const [discoveryQueue,setDiscoveryQueue] = useState<Row[]>([]);
   const [hits,setHits] = useState<Hit[]>([]);
@@ -28,7 +30,7 @@ function ExternalSourcesPage() {
   const [notice,setNotice] = useState("");
   const [last,setLast] = useState("");
   const load = async () => {
-    if(!supabase || !auth.session) return;
+    if(!supabase || !privileged) return;
     setBusy("load");setError("");
     const [r,q] = await Promise.all([
       supabase.from("resofit_external_business_sources" as any).select("*").order("updated_at",{ascending:false}).limit(1000),
@@ -38,9 +40,9 @@ function ExternalSourcesPage() {
     if(q.error)setError((old)=>old||q.error!.message);else setDiscoveryQueue((q.data||[]) as Row[]);
     setBusy("");
   };
-  useEffect(()=>{void load();},[auth.session?.access_token]);
+  useEffect(()=>{ if(privileged) void load(); else { setRows([]); setDiscoveryQueue([]); } },[auth.session?.access_token,privileged]);
   const runQueue = async () => {
-    if(!supabase)return;setBusy("queue");setError("");setNotice("");
+    if(!supabase || !privileged)return;setBusy("queue");setError("");setNotice("");
     try{
       const r=await supabase.functions.invoke("resofit-external-discovery-processor",{body:{action:"process_batch",limit:3}});
       if(r.error)throw r.error;if(r.data?.error)throw new Error(String(r.data.error));
@@ -49,7 +51,7 @@ function ExternalSourcesPage() {
     }catch(e){setError(e instanceof Error?e.message:"Discovery batch failed.");}finally{setBusy("");}
   };
   const discover = async () => {
-    if(!supabase)return;setBusy("discover");setError("");setNotice("");setHits([]);
+    if(!supabase || !privileged)return;setBusy("discover");setError("");setNotice("");setHits([]);
     try {
       const found:Hit[]=[];
       for(const query of queries){
@@ -64,7 +66,7 @@ function ExternalSourcesPage() {
     } catch(e){setError(e instanceof Error?e.message:"Firecrawl search failed.");} finally{setBusy("");}
   };
   const importHit = async (h:Hit) => {
-    if(!supabase)return;setBusy("import");setError("");setNotice("");
+    if(!supabase || !privileged)return;setBusy("import");setError("");setNotice("");
     try{
       const name=h.title.trim()||new URL(h.url).hostname;
       const p={source_key:slug(name)+"-"+slug(new URL(h.url).hostname),business_name:name,business_type:"external_business",categories:["external discovery"],country:"Nigeria",website_url:h.url,source_url:h.url,source_name:"Firecrawl",source_evidence:{query:h.query,description:h.description,discovered_at:new Date().toISOString()},metadata:{search_result:h.raw},verification_status:"discovered",partnership_status:"prospect",ingest_status:"queued",last_checked_at:new Date().toISOString()};
@@ -73,7 +75,7 @@ function ExternalSourcesPage() {
     }catch(e){setError(e instanceof Error?e.message:"Import failed.");}finally{setBusy("");}
   };
   const enrich = async (row:Row) => {
-    if(!supabase)return;setBusy("enrich");setError("");setNotice("");
+    if(!supabase || !privileged)return;setBusy("enrich");setError("");setNotice("");
     try{
       const r=await supabase.functions.invoke("firecrawl-intelligence-gateway",{body:{action:"scrape",source_url:row.website_url||row.source_url,formats:["markdown"],onlyMainContent:true,observation_type:"external_business_contact_enrichment"}});
       if(r.error)throw r.error;if(r.data?.error)throw new Error(String(r.data.error));
@@ -93,15 +95,15 @@ function ExternalSourcesPage() {
     }catch(e){setError(e instanceof Error?e.message:"Scrape/enrichment failed.");}finally{setBusy("");}
   };
   const setStatus = async (row:Row,field:string,value:string) => {
-    if(!supabase)return;setBusy("status");const r=await supabase.from("resofit_external_business_sources" as any).update({[field]:value,updated_at:new Date().toISOString()}).eq("id",row.id);if(r.error)setError(r.error.message);else setNotice("Status saved for "+row.business_name);await load();
+    if(!supabase || !privileged)return;setBusy("status");const r=await supabase.from("resofit_external_business_sources" as any).update({[field]:value,updated_at:new Date().toISOString()}).eq("id",row.id);if(r.error)setError(r.error.message);else setNotice("Status saved for "+row.business_name);await load();
   };
   if(auth.loading)return <Gate title="Checking access" body="Verifying signed-in session." />;
   if(!auth.session)return <Gate title="Sign in required" body="Sign in with your ResoFit account." />;
-  if(!auth.isAdmin&&!auth.isSuperAdmin)return <Gate title="Admin access required" body="This dashboard is restricted to authorized admins." />;
+  if(!auth.isSuperAdmin)return <Gate title="CEO / Super Admin access required" body="This dashboard is restricted to the verified CEO / Super Admin account." />;
   if(!auth.twoFactorVerified)return <Gate title="MFA required" body="Complete verified MFA to access business contacts and onboarding controls." />;
   const visible=rows.filter(r=>(!q||[r.business_name,r.business_type,r.city,r.state,r.email,r.phone,r.website_url].join(" ").toLowerCase().includes(q.toLowerCase()))&&(filter==="all"||[r.verification_status,r.partnership_status,r.ingest_status,r.business_type].includes(filter)));
   return <main className="min-h-screen bg-[#08090b] text-white"><div className="mx-auto max-w-[1450px] space-y-5 px-4 py-6">
-    <header className="rounded-3xl border border-amber-200/25 bg-white/[0.035] p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-[0.28em] text-amber-200">ResoFit · CEO resources</p><h1 className="mt-2 text-3xl font-semibold">External Business Sources</h1><p className="mt-2 max-w-3xl text-sm text-white/55">Commerce, gyms, pools, spas, wellness, supplements, booking services, suppliers and public business contacts. Discovered contacts remain unverified until reviewed.</p></div><div className="flex gap-2"><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs"><RefreshCw size={14}/>Refresh</button><button onClick={()=>void discover()} disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl bg-amber-200 px-3 py-2 text-xs font-bold text-black"><Search size={14}/>{busy==="discover"?"Searching…":"Discover with Firecrawl"}</button></div></div><p className="mt-3 text-[10px] text-white/35">Signed in: {auth.email} · Last refreshed: {last}</p></header>
+    <header className="rounded-3xl border border-amber-200/25 bg-white/[0.035] p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-[0.28em] text-amber-200">ResoFit · CEO resources</p><h1 className="mt-2 text-3xl font-semibold">External Business Sources</h1><p className="mt-2 max-w-3xl text-sm text-white/55">Commerce, gyms, pools, spas, wellness, supplements, booking services, suppliers and public business contacts. Discovered contacts remain unverified until reviewed.</p></div><div className="flex gap-2"><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs"><RefreshCw size={14}/>Refresh</button><button onClick={()=>void discover()} disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl bg-amber-200 px-3 py-2 text-xs font-bold text-black"><Search size={14}/>{busy==="discover"?"Searching…":"Discover with Firecrawl"}</button></div></div><CEOCommandNav active="sources" /><p className="mt-3 text-[10px] text-white/35">Signed in: {auth.email} · Last refreshed: {last}</p></header>
     {error&&<div className="rounded-xl border border-rose-400/30 p-3 text-sm text-rose-200">{error}</div>}{notice&&<div className="rounded-xl border border-emerald-400/25 p-3 text-sm text-emerald-100">{notice}</div>}
     <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{[["Records",rows.length],["Source checked",rows.filter(r=>r.verification_status!=="discovered").length],["Contact channels",rows.filter(r=>r.email||r.phone||r.whatsapp).length],["Active partners",rows.filter(r=>r.partnership_status==="active").length],["Needs review",rows.filter(r=>r.ingest_status==="needs_review"||r.verification_status==="discovered").length]].map(([label,value])=><article key={String(label)} className="rounded-2xl border border-white/10 p-4"><div className="text-xs text-white/45">{label}</div><div className="mt-2 text-2xl font-semibold">{value}</div></article>)}</section>
     <section className="rounded-2xl border border-amber-200/20 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Nigeria-wide discovery queue</h2><p className="mt-1 text-xs text-white/50">37 states and FCT · 12 business categories · queued work is distinct from completed live discovery.</p></div><div className="flex gap-2"><button onClick={()=>void runQueue()} disabled={!!busy} className="rounded-lg bg-amber-200 px-3 py-2 text-xs font-bold text-black disabled:opacity-50">{busy==="queue"?"Running batch…":"Run discovery batch"}</button><a href="https://dashboard.resofit.fit/v12-engine" className="rounded-lg border border-white/15 px-3 py-2 text-xs">V12 integrations</a></div></div><div className="mt-3 grid gap-3 sm:grid-cols-4">{[["Queue jobs",discoveryQueue.length],["Jurisdictions",new Set(discoveryQueue.map(x=>x.state)).size],["Categories",new Set(discoveryQueue.map(x=>x.business_category)).size],["Completed",discoveryQueue.filter(x=>x.status==="completed").length]].map(([label,value])=><div key={String(label)} className="rounded-xl border border-white/10 p-3"><div className="text-xs text-white/45">{label}</div><div className="mt-1 text-xl font-semibold">{value}</div></div>)}</div><p className="mt-3 text-xs text-amber-100/80">{discoveryQueue.filter(x=>x.status==="queued").length} jobs queued · {discoveryQueue.filter(x=>x.status==="running").length} running · {discoveryQueue.filter(x=>x.status==="retry_wait").length} waiting for retry · {discoveryQueue.filter(x=>x.status==="error").length} errors. Authenticated batches process up to three jobs; results remain unverified until reviewed. The scheduled runner is paused after Firecrawl returned HTTP 402 (insufficient credits) and Gemini returned HTTP 429 (quota exceeded). Retry state is preserved; resume after provider quota is restored.</p><div className="mt-3 max-h-52 overflow-auto"><table className="w-full text-left text-xs"><thead className="text-white/40"><tr><th className="p-2">State / FCT</th><th className="p-2">Category</th><th className="p-2">Status</th></tr></thead><tbody>{discoveryQueue.slice(0,60).map((x,i)=><tr key={x.state+"-"+x.business_category+"-"+i} className="border-t border-white/10"><td className="p-2">{x.state}</td><td className="p-2">{String(x.business_category).replaceAll("_"," ")}</td><td className="p-2">{x.status}</td></tr>)}</tbody></table></div></section>
