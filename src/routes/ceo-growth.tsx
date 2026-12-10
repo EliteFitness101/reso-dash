@@ -5,6 +5,7 @@ import { AccessGate } from "@/components/AccessGate";
 import { CEOAccessMFA } from "@/components/CEOAccessMFA";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase-browser";
+import { CEOCommandNav } from "@/components/CEOCommandNav";
 
 export const Route = createFileRoute("/ceo-growth")({ component: CEOGrowthRoute });
 
@@ -47,6 +48,7 @@ function CEODashboard() {
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const load = useCallback(async () => {
+    if (!isSuperAdmin || !twoFactorVerified) { setLoading(false); return; }
     if (!supabase) {
       setError("Supabase is not configured.");
       setLoading(false);
@@ -116,9 +118,17 @@ function CEODashboard() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [isSuperAdmin, twoFactorVerified]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (isSuperAdmin && twoFactorVerified) {
+      void load();
+    } else {
+      setSnapshot(null);
+      setLoading(false);
+      setError(null);
+    }
+  }, [load, isSuperAdmin, twoFactorVerified]);
 
   const targetProgress = Math.min(100, ((snapshot?.revenue30d ?? 0) / TARGET) * 100);
   const health = useMemo(() => {
@@ -148,14 +158,14 @@ function CEODashboard() {
         <header className="glass-card-gold rounded-3xl p-5 sm:p-7">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <div className="flex items-center gap-2 text-gold"><Bot size={15} /><p className="text-[10px] font-semibold uppercase tracking-[0.32em]">ResoFit · CEO Growth Autopilot</p></div>
-              <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Daily Growth Command</h1>
+              <div className="flex items-center gap-2 text-gold"><Bot size={15} /><p className="text-[10px] font-semibold uppercase tracking-[0.32em]">ResoFit · CEO / Super Admin Command Center</p></div>
+              <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Ecosystem Command Center</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Observe → decide → create → recruit → convert → onboard → report → learn → repeat.</p>
             </div>
             <div className="flex items-center gap-2">
               <span className={"rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest " + (health.tone === "green" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : health.tone === "red" ? "border-red-500/30 bg-red-500/10 text-red-300" : "border-gold/30 bg-gold/10 text-gold")}><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current" />{health.label}</span>
               <button type="button" onClick={() => void load()} disabled={refreshing} className="rounded-xl border border-border bg-card/60 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-gold disabled:opacity-50"><RefreshCw size={13} className={refreshing ? "mr-1.5 inline animate-spin" : "mr-1.5 inline"} />Refresh</button>
-              <a href="/bigo-ops" className="rounded-xl border border-gold/30 bg-gold/5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-gold hover:bg-gold/10">BIGO Control Room</a>\n              <a href="/external-sources" className="rounded-xl border border-gold/30 bg-gold/5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-gold hover:bg-gold/10">External Sources</a>
+              <CEOCommandNav active="overview" />
             </div>
           </div>
         </header>
