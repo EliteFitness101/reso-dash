@@ -121,7 +121,7 @@ function V12EnginePage() {
 
   if (authLoading) return <main className="min-h-screen bg-[#07080a] p-6 text-white">Authenticating V12 console…</main>;
   if (!session) return <Gate title="V12 Engine Console" body="Sign in to access the production control plane." />;
-  if (!isAdmin && !isSuperAdmin) return <Gate title="Restricted control plane" body="CEO/admin authorization is required." />;
+  if (!isSuperAdmin) return <Gate title="Restricted control plane" body="Super Admin authorization is required." />;
   if (!twoFactorVerified) return <Gate title="MFA required" body="Complete the required second factor before opening production telemetry." />;
 
   return (
@@ -511,7 +511,7 @@ function V12EnginePage() {
 }
 
 function Gate({ title, body }: { title: string; body: string }) {
-  return <main className="flex min-h-screen items-center justify-center bg-[#07080a] px-5 text-white"><div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.03] p-7"><div className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-amber-300">ResoFit V12</div><h1 className="text-2xl font-semibold">{title}</h1><p className="mt-2 text-sm text-white/55">{body}</p><a href="/today" className="mt-6 inline-flex rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black">Open dashboard</a></div></main>;
+  return <main className="flex min-h-screen items-center justify-center bg-[#07080a] px-5 text-white"><div className="w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.03] p-7"><div className="mb-4 text-xs font-semibold uppercase tracking-[0.25em] text-amber-300">ResoFit V12</div><h1 className="text-2xl font-semibold">{title}</h1><p className="mt-2 text-sm text-white/55">{body}</p><a href="/login?next=%2Fv12-engine" className="mt-6 inline-flex rounded-xl bg-white px-4 py-2 text-sm font-semibold text-black">Sign in to V12</a></div></main>;
 }
 function Metric({ icon: Icon, label, value, sub, good, warn }: { icon: typeof Activity; label: string; value: string; sub: string; good?: boolean; warn?: boolean }) {
   return <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4"><div className="flex items-center justify-between"><span className="text-xs text-white/45">{label}</span><Icon className="h-4 w-4 text-white/35" /></div><div className="mt-3 text-xl font-semibold">{value}</div><div className={`mt-1 text-[11px] ${warn ? "text-rose-300" : good ? "text-emerald-300/70" : "text-white/35"}`}>{sub}</div></div>;
