@@ -39,14 +39,12 @@ function CEOGrowthRoute() {
 }
 
 function CEODashboard() {
-  const { isSuperAdmin, twoFactorVerified } = useAuth();
+  const { session, isSuperAdmin, twoFactorVerified } = useAuth();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-
-  const { session, isSuperAdmin, twoFactorVerified } = useAuth();
 
   const load = useCallback(async () => {
     if (!session || !isSuperAdmin || !twoFactorVerified) { setLoading(false); setSnapshot(null); return; }
