@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, Film, Plus, RefreshCw, Save, ShieldCheck, Users, Workflow } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/lib/supabase-browser";
+import { CEOCommandNav } from "@/components/CEOCommandNav";
 
 export const Route = createFileRoute("/bigo-ops")({ component: BigoOpsPage });
 
@@ -26,7 +27,7 @@ const statusTone = (status: unknown) => {
 };
 
 function BigoOpsPage() {
-  const { session, isAdmin, isSuperAdmin, twoFactorVerified } = useAuth();
+  const { session, isSuperAdmin, twoFactorVerified } = useAuth();
   const [hosts, setHosts] = useState<Host[]>([]);
   const [highlights, setHighlights] = useState<Row[]>([]);
   const [jobs, setJobs] = useState<Row[]>([]);
@@ -41,7 +42,7 @@ function BigoOpsPage() {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!supabase || !session) return;
+    if (!supabase || !session || !isSuperAdmin || !twoFactorVerified) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const [h, l, j, q] = await Promise.all([
@@ -60,9 +61,12 @@ function BigoOpsPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "BIGO dashboard query failed.");
     } finally { setBusy(false); }
-  }, [session]);
+  }, [session, isSuperAdmin, twoFactorVerified]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (session && isSuperAdmin && twoFactorVerified) void load();
+    else { setHosts([]); setHighlights([]); setJobs([]); setQueue([]); }
+  }, [load, session, isSuperAdmin, twoFactorVerified]);
 
   const metrics = useMemo(() => ({
     hosts: hosts.length,
@@ -74,7 +78,7 @@ function BigoOpsPage() {
   }), [hosts, highlights, jobs, queue]);
 
   const saveHost = async () => {
-    if (!supabase || !hostId.trim()) return;
+    if (!supabase || !session || !isSuperAdmin || !twoFactorVerified || !hostId.trim()) return;
     const id = hostId.trim();
     if (!/^[A-Za-z0-9_.-]{1,128}$/.test(id)) { setError("Use a valid BIGO room ID (letters, numbers, dot, underscore or hyphen)."); return; }
     setBusy(true); setError(""); setNotice("");
@@ -108,7 +112,7 @@ function BigoOpsPage() {
   };
 
   const toggleHost = async (host: Host, field: "active" | "capture_enabled") => {
-    if (!supabase) return;
+    if (!supabase || !session || !isSuperAdmin || !twoFactorVerified) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const { error: writeError } = await supabase.from("bigo_sources" as any).update({ [field]: !host[field] }).eq("bigo_id", host.bigo_id);
@@ -119,8 +123,8 @@ function BigoOpsPage() {
     finally { setBusy(false); }
   };
 
-  if (!session || (!isAdmin && !isSuperAdmin) || !twoFactorVerified) {
-    return <main className="min-h-dvh bg-background p-6 text-foreground"><section className="mx-auto max-w-2xl rounded-3xl border border-gold/30 bg-card p-6"><ShieldCheck className="mb-3 text-gold" /><p className="text-xs uppercase tracking-[0.25em] text-gold">BIGO Operations</p><h1 className="mt-2 text-2xl font-semibold">Privileged dashboard</h1><p className="mt-3 text-sm text-muted-foreground">Sign in with an admin or super-admin account and complete MFA to view or change BIGO registry data.</p></section></main>;
+  if (!session || !isSuperAdmin || !twoFactorVerified) {
+    return <main className="min-h-dvh bg-background p-6 text-foreground"><section className="mx-auto max-w-2xl rounded-3xl border border-gold/30 bg-card p-6"><ShieldCheck className="mb-3 text-gold" /><p className="text-xs uppercase tracking-[0.25em] text-gold">BIGO Operations</p><h1 className="mt-2 text-2xl font-semibold">Privileged dashboard</h1><p className="mt-3 text-sm text-muted-foreground">Sign in with the verified CEO / Super Admin account and complete MFA to view or change BIGO registry data. No capture or publishing action is run by opening this page.</p></section></main>;
   }
 
   const tabs = ["overview", "hosts", "highlights", "captures", "config"] as const;
@@ -132,6 +136,7 @@ function BigoOpsPage() {
             <div><p className="flex items-center gap-2 text-xs uppercase tracking-[0.25em] text-gold"><Workflow size={15}/> ResoFit · BIGO Control Room</p><h1 className="mt-2 text-3xl font-semibold">Capture, highlights & automation</h1><p className="mt-2 max-w-3xl text-sm text-muted-foreground">Host registry, capture outcomes, highlight pipeline and publishing queue. Runtime state is read from Supabase; registry edits are applied directly to the source registry.</p></div>
             <button onClick={() => void load()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm hover:border-gold disabled:opacity-50"><RefreshCw size={15} className={busy ? "animate-spin" : ""}/> Refresh</button>
           </div>
+          <CEOCommandNav active="bigo" />
           <p className="mt-4 text-xs text-muted-foreground">Last refreshed: {fmt(updatedAt)}</p>
           <nav className="mt-5 flex flex-wrap gap-2">{tabs.map(t => <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-xs uppercase tracking-wider ${tab === t ? "bg-gold text-black" : "border border-border text-muted-foreground hover:border-gold"}`}>{t}</button>)}</nav>
         </header>
