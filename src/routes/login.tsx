@@ -6,6 +6,7 @@ export const Route = createFileRoute("/login")({ component: LoginPage });
 
 function LoginPage() {
   const navigate = useNavigate();
+  const returnTo = (() => { const value = new URLSearchParams(window.location.search).get("next") || "/v12-engine"; return value.startsWith("/") && !value.startsWith("//") ? value : "/v12-engine"; })();
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
   const [message,setMessage]=useState("");
@@ -16,7 +17,7 @@ function LoginPage() {
     if (!supabase) { setMessage("Authentication is not configured."); setBusy(false); return; }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     if (error) setMessage(error.message);
-    else await navigate({ to: "/digital-products" });
+    else window.location.assign(returnTo);
     setBusy(false);
   }
 
@@ -25,7 +26,7 @@ function LoginPage() {
     if (!supabase) { setMessage("Authentication is not configured."); setBusy(false); return; }
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { emailRedirectTo: "https://dashboard.resofit.fit/today" },
+      options: { emailRedirectTo: new URL(returnTo, "https://dashboard.resofit.fit").toString() },
     });
     setMessage(error ? error.message : "Check your email for the secure sign-in link.");
     setBusy(false);
