@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessGate } from "@/components/AccessGate";
 import { CEOAccessMFA } from "@/components/CEOAccessMFA";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase-browser";
 import { CEOCommandNav } from "@/components/CEOCommandNav";
 
 export const Route = createFileRoute("/ceo-growth")({ component: CEOGrowthRoute });
@@ -47,78 +46,32 @@ function CEODashboard() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const load = useCallback(async () => {
-    if (!isSuperAdmin || !twoFactorVerified) { setLoading(false); return; }
-    if (!supabase) {
-      setError("Supabase is not configured.");
-      setLoading(false);
-      return;
-    }
+  const { session, isSuperAdmin, twoFactorVerified } = useAuth();
 
+  const load = useCallback(async () => {
+    if (!session || !isSuperAdmin || !twoFactorVerified) { setLoading(false); setSnapshot(null); return; }
     setRefreshing(true);
     setError(null);
-    const now = new Date();
-    const todayStart = new Date(now);
-    todayStart.setHours(0, 0, 0, 0);
-    const thirtyDaysAgo = new Date(now);
-    thirtyDaysAgo.setDate(now.getDate() - 30);
-
     try {
-      const [payments, subscribers, profiles, sources, highlights, assets, queue, captureJobs, supplierProfiles, supplierLeads, supplierFeeds, fulfillmentOrders] = await Promise.all([
-        supabase.from("payments").select("gross_amount,status,paid_at,created_at").gte("created_at", thirtyDaysAgo.toISOString()).limit(5000),
-        supabase.from("resoflex_subscribers").select("id,payment_status").limit(5000),
-        supabase.from("profiles").select("id").limit(5000),
-        supabase.from("bigo_sources").select("id,active,capture_enabled").eq("active", true).eq("capture_enabled", true).limit(5000),
-        supabase.from("resofit_live_highlights").select("id,status,created_at").gte("created_at", todayStart.toISOString()).limit(5000),
-        supabase.from("content_asset_registry").select("id,qa_status,created_at").gte("created_at", todayStart.toISOString()).limit(5000),
-        supabase.from("content_queue").select("id,status,created_at,published_at,safety_checked").limit(5000),
-        supabase.from("bigo_capture_jobs").select("id,status,error_message,created_at").gte("created_at", todayStart.toISOString()).limit(5000),
-        supabase.from("resofit_supplier_partner_profiles").select("id,verification_status").limit(5000),
-        supabase.from("resofit_supplier_partner_leads").select("id,verification_status").limit(5000),
-        supabase.from("resofit_supplier_inventory_feeds").select("id,status").limit(5000),
-        supabase.from("resofit_supplier_fulfillment_orders").select("id,supplier_assignment_status,fulfillment_status").limit(5000),
-      ]);
-
-      const firstError = [payments, subscribers, profiles, sources, highlights, assets, queue, captureJobs, supplierProfiles, supplierLeads, supplierFeeds, fulfillmentOrders].find((r) => r.error)?.error;
-      if (firstError) throw firstError;
-
-      const paid = (payments.data ?? []).filter((p) => ["success", "paid", "completed"].includes(String(p.status ?? "").toLowerCase()));
-      const revenue30d = paid.reduce((sum, p) => sum + Number(p.gross_amount ?? 0), 0);
-      const revenueToday = paid
-        .filter((p) => new Date(p.paid_at ?? p.created_at ?? 0) >= todayStart)
-        .reduce((sum, p) => sum + Number(p.gross_amount ?? 0), 0);
-      const queueRows = queue.data ?? [];
-      const publishedToday = queueRows.filter((q) => q.published_at && new Date(q.published_at) >= todayStart).length;
-      const blockedToday = (assets.data ?? []).filter((a) => ["blocked", "rejected", "quarantined", "hold"].includes(String(a.qa_status ?? "").toLowerCase())).length;
-      const failedCaptures = (captureJobs.data ?? []).filter((j) => ["failed", "error"].includes(String(j.status ?? "").toLowerCase())).length;
-
-      setSnapshot({
-        revenue30d,
-        revenueToday,
-        payments30d: paid.length,
-        subscribers: (subscribers.data ?? []).filter((s) => ["paid", "active", "success", "completed"].includes(String(s.payment_status ?? "").toLowerCase())).length,
-        members: (profiles.data ?? []).length,
-        activeHosts: (sources.data ?? []).length,
-        highlightsToday: (highlights.data ?? []).length,
-        assetsToday: (assets.data ?? []).length,
-        queuedToday: queueRows.filter((q) => new Date(q.created_at) >= todayStart).length,
-        publishedToday,
-        blockedToday,
-        failedCaptures,
-        queuedItems: queueRows.filter((q) => ["queued", "pending", "scheduled"].includes(String(q.status ?? "").toLowerCase())).length,
-        verifiedSuppliers: (supplierProfiles.data ?? []).filter((s) => String(s.verification_status ?? "").toLowerCase() === "verified").length,
-        supplierLeads: (supplierLeads.data ?? []).filter((s) => ["unverified", "contacted", "screening"].includes(String(s.verification_status ?? "").toLowerCase())).length,
-        activeSupplierFeeds: (supplierFeeds.data ?? []).filter((s) => String(s.status ?? "").toLowerCase() === "active").length,
-        fulfillmentPending: (fulfillmentOrders.data ?? []).filter((o) => !["delivered", "cancelled", "returned"].includes(String(o.fulfillment_status ?? "").toLowerCase())).length,
+      const response = await fetch("/api/ceo-command-center", {
+        method: "GET",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store",
       });
-      setLastUpdated(new Date());
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok || !payload.snapshot) {
+        throw new Error(payload.error === "mfa_required" ? "Complete verified MFA to continue." : payload.error === "forbidden" ? "Server denied Super Admin access." : "Secure command-center data could not be loaded.");
+      }
+      setSnapshot(payload.snapshot as Snapshot);
+      setLastUpdated(new Date(payload.generatedAt || Date.now()));
     } catch (e) {
+      setSnapshot(null);
       setError(e instanceof Error ? e.message : "Live production data could not be loaded.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [isSuperAdmin, twoFactorVerified]);
+  }, [session?.access_token, isSuperAdmin, twoFactorVerified]);
 
   useEffect(() => {
     if (isSuperAdmin && twoFactorVerified) {
