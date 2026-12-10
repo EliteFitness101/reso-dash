@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, Film, Plus, RefreshCw, Save, ShieldCheck, Users, Workflow } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase-browser";
 import { CEOCommandNav } from "@/components/CEOCommandNav";
 
 export const Route = createFileRoute("/bigo-ops")({ component: BigoOpsPage });
@@ -42,26 +41,24 @@ function BigoOpsPage() {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!supabase || !session || !isSuperAdmin || !twoFactorVerified) return;
+    if (!session || !isSuperAdmin || !twoFactorVerified) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const [h, l, j, q] = await Promise.all([
-        supabase.from("bigo_sources" as any).select("bigo_id,source_url,display_name,active,capture_enabled,metadata").order("bigo_id").limit(2000),
-        supabase.from("resofit_live_highlights" as any).select("id,host_id,host_name,title,status,original_url,imagekit_url,created_at,error_message,metadata").order("created_at", { ascending: false }).limit(100),
-        supabase.from("bigo_capture_jobs" as any).select("id,status,error_message,created_at").order("created_at", { ascending: false }).limit(100),
-        supabase.from("content_queue" as any).select("id,title,status,platform,published_at,created_at").order("created_at", { ascending: false }).limit(100),
-      ]);
-      const bad = [h, l, j, q].find((r: any) => r.error);
-      if (bad?.error) throw bad.error;
-      setHosts((h.data ?? []) as Host[]);
-      setHighlights((l.data ?? []) as Row[]);
-      setJobs((j.data ?? []) as Row[]);
-      setQueue((q.data ?? []) as Row[]);
-      setUpdatedAt(new Date().toISOString());
+      const response = await fetch("/api/ceo-command-center", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        cache: "no-store",
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok || !payload.bigo) throw new Error("Secure BIGO operations data could not be loaded.");
+      setHosts(payload.bigo.hosts as Host[]);
+      setHighlights(payload.bigo.highlights as Row[]);
+      setJobs(payload.bigo.jobs as Row[]);
+      setQueue(payload.bigo.queue as Row[]);
+      setUpdatedAt(payload.generatedAt || new Date().toISOString());
     } catch (e) {
       setError(e instanceof Error ? e.message : "BIGO dashboard query failed.");
     } finally { setBusy(false); }
-  }, [session, isSuperAdmin, twoFactorVerified]);
+  }, [session?.access_token, isSuperAdmin, twoFactorVerified]);
 
   useEffect(() => {
     if (session && isSuperAdmin && twoFactorVerified) void load();
@@ -78,32 +75,19 @@ function BigoOpsPage() {
   }), [hosts, highlights, jobs, queue]);
 
   const saveHost = async () => {
-    if (!supabase || !session || !isSuperAdmin || !twoFactorVerified || !hostId.trim()) return;
+    if (!session || !isSuperAdmin || !twoFactorVerified || !hostId.trim()) return;
     const id = hostId.trim();
     if (!/^[A-Za-z0-9_.-]{1,128}$/.test(id)) { setError("Use a valid BIGO room ID (letters, numbers, dot, underscore or hyphen)."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
-      const existing = hosts.find(h => h.bigo_id.toLowerCase() === id.toLowerCase());
-      const metadata = { ...(existing?.metadata ?? {}) } as Record<string, unknown>;
-      if (attestation.trim()) {
-        metadata.commercial_republication_attestation = {
-          status: "user_authorized",
-          statement: attestation.trim(),
-          attested_at: new Date().toISOString(),
-          attestation_source: "CEO BIGO Ops dashboard",
-        };
-      }
-      const payload = {
-        bigo_id: id,
-        source_url: `https://www.bigo.tv/${id}`,
-        display_name: hostName.trim() || existing?.display_name || id,
-        active: existing?.active ?? true,
-        capture_enabled: existing?.capture_enabled ?? true,
-        metadata,
-      };
-      const { error: writeError } = await supabase.from("bigo_sources" as any).upsert(payload, { onConflict: "bigo_id" });
-      if (writeError) throw writeError;
-      setNotice(`Saved registry record for ${id}. The scheduled workflow can discover active registry hosts without editing its JSON configuration. This does not update the encrypted BIGO_VERIFIED_HOST_IDS GitHub secret.`);
+      const response = await fetch("/api/ceo-command-center", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "save_host", bigo_id: id, display_name: hostName.trim(), attestation }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) throw new Error("Server rejected the BIGO registry update.");
+      setNotice(`Saved registry record for ${id}. This did not trigger a capture or publishing action.`);
       setHostId(""); setHostName(""); setAttestation("");
       await load();
     } catch (e) {
@@ -112,12 +96,17 @@ function BigoOpsPage() {
   };
 
   const toggleHost = async (host: Host, field: "active" | "capture_enabled") => {
-    if (!supabase || !session || !isSuperAdmin || !twoFactorVerified) return;
+    if (!session || !isSuperAdmin || !twoFactorVerified) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const { error: writeError } = await supabase.from("bigo_sources" as any).update({ [field]: !host[field] }).eq("bigo_id", host.bigo_id);
-      if (writeError) throw writeError;
-      setNotice(`${host.bigo_id}: ${field} set to ${!host[field]}.`);
+      const response = await fetch("/api/ceo-command-center", {
+        method: "POST",
+        headers: { "content-type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "toggle_host", bigo_id: host.bigo_id, field }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) throw new Error("Server rejected the BIGO host update.");
+      setNotice(`${host.bigo_id}: ${field} set to ${payload.value}.`);
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Host update failed."); }
     finally { setBusy(false); }
