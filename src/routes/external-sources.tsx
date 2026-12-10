@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/lib/supabase-browser";
 import { CEOCommandNav } from "@/components/CEOCommandNav";
 import { RefreshCw, Search, ShieldCheck, Sparkles, ExternalLink } from "lucide-react";
 
@@ -29,78 +28,65 @@ function ExternalSourcesPage() {
   const [error,setError] = useState("");
   const [notice,setNotice] = useState("");
   const [last,setLast] = useState("");
+  const api = async (body?: Record<string, unknown>) => {
+    if (!auth.session) throw new Error("Sign in again to continue.");
+    const response = await fetch("/api/ceo-command-center", {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${auth.session.access_token}`, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || "Secure command-center request failed.");
+    return payload;
+  };
   const load = async () => {
-    if(!supabase || !privileged) return;
-    setBusy("load");setError("");
-    const [r,q] = await Promise.all([
-      supabase.from("resofit_external_business_sources" as any).select("*").order("updated_at",{ascending:false}).limit(1000),
-      supabase.from("resofit_external_discovery_queue" as any).select("*").order("priority",{ascending:false}).limit(1000),
-    ]);
-    if(r.error)setError(r.error.message);else{setRows((r.data||[]) as Row[]);setLast(new Date().toLocaleString("en-NG"));}
-    if(q.error)setError((old)=>old||q.error!.message);else setDiscoveryQueue((q.data||[]) as Row[]);
-    setBusy("");
+    if (!privileged) return;
+    setBusy("load"); setError("");
+    try {
+      const payload = await api();
+      setRows((payload.external?.rows || []) as Row[]);
+      setDiscoveryQueue((payload.external?.queue || []) as Row[]);
+      setLast(new Date(payload.generatedAt || Date.now()).toLocaleString("en-NG"));
+    } catch (e) { setError(e instanceof Error ? e.message : "External source records could not be loaded."); }
+    finally { setBusy(""); }
   };
   useEffect(()=>{ if(privileged) void load(); else { setRows([]); setDiscoveryQueue([]); } },[auth.session?.access_token,privileged]);
   const runQueue = async () => {
-    if(!supabase || !privileged)return;setBusy("queue");setError("");setNotice("");
+    if(!privileged)return;setBusy("queue");setError("");setNotice("");
     try{
-      const r=await supabase.functions.invoke("resofit-external-discovery-processor",{body:{action:"process_batch",limit:3}});
-      if(r.error)throw r.error;if(r.data?.error)throw new Error(String(r.data.error));
-      setNotice("Discovery batch finished: "+Number(r.data?.completed||0)+" jobs completed; "+Number(r.data?.retry_wait||0)+" waiting for retry. Results remain unverified prospects.");
+      const result=await api({action:"external_run_queue"});
+      setNotice("Discovery batch finished: "+Number(result.result?.completed||0)+" jobs completed; "+Number(result.result?.retry_wait||0)+" waiting for retry.");
       await load();
     }catch(e){setError(e instanceof Error?e.message:"Discovery batch failed.");}finally{setBusy("");}
   };
   const discover = async () => {
-    if(!supabase || !privileged)return;setBusy("discover");setError("");setNotice("");setHits([]);
+    if(!privileged)return;setBusy("discover");setError("");setNotice("");setHits([]);
     try {
-      const found:Hit[]=[];
-      for(const query of queries){
-        const r=await supabase.functions.invoke("firecrawl-intelligence-gateway",{body:{action:"search",query,limit:10,lang:"en",country:"ng",observation_type:"external_business_discovery"}});
-        if(r.error)throw r.error;if(r.data?.error)throw new Error(String(r.data.error));
-        const root=r.data?.result?.data??r.data?.result??{};
-        const items=Array.isArray(root)?root:(root.web||root.results||root.data||[]);
-        for(const x of items){const url=String(x.url||x.link||"");if(/^https?:\/\//i.test(url))found.push({url,title:String(x.title||url),description:String(x.description||x.snippet||"").slice(0,300),query,raw:x});}
-      }
-      setHits([...new Map(found.map(x=>[x.url.replace(/\/$/,""),x])).values()]);
-      setNotice("Search completed. Candidate records are not verified partners until reviewed.");
+      const result=await api({action:"external_discover"});
+      setHits((result.hits||[]) as Hit[]);
+      setNotice("Search completed. Candidate records remain unverified until reviewed.");
     } catch(e){setError(e instanceof Error?e.message:"Firecrawl search failed.");} finally{setBusy("");}
   };
   const importHit = async (h:Hit) => {
-    if(!supabase || !privileged)return;setBusy("import");setError("");setNotice("");
+    if(!privileged)return;setBusy("import");setError("");setNotice("");
     try{
-      const name=h.title.trim()||new URL(h.url).hostname;
-      const p={source_key:slug(name)+"-"+slug(new URL(h.url).hostname),business_name:name,business_type:"external_business",categories:["external discovery"],country:"Nigeria",website_url:h.url,source_url:h.url,source_name:"Firecrawl",source_evidence:{query:h.query,description:h.description,discovered_at:new Date().toISOString()},metadata:{search_result:h.raw},verification_status:"discovered",partnership_status:"prospect",ingest_status:"queued",last_checked_at:new Date().toISOString()};
-      const r=await supabase.from("resofit_external_business_sources" as any).upsert(p as any,{onConflict:"source_key"});if(r.error)throw r.error;
-      setHits(old=>old.filter(x=>x.url!==h.url));setNotice("Imported as an unverified prospect: "+name);await load();
+      await api({action:"external_import",url:h.url,title:h.title,description:h.description,query:h.query,raw:h.raw});
+      setHits(old=>old.filter(x=>x.url!==h.url));setNotice("Imported as an unverified prospect: "+h.title);await load();
     }catch(e){setError(e instanceof Error?e.message:"Import failed.");}finally{setBusy("");}
   };
   const enrich = async (row:Row) => {
-    if(!supabase || !privileged)return;setBusy("enrich");setError("");setNotice("");
+    if(!privileged)return;setBusy("enrich");setError("");setNotice("");
     try{
-      const r=await supabase.functions.invoke("firecrawl-intelligence-gateway",{body:{action:"scrape",source_url:row.website_url||row.source_url,formats:["markdown"],onlyMainContent:true,observation_type:"external_business_contact_enrichment"}});
-      if(r.error)throw r.error;if(r.data?.error)throw new Error(String(r.data.error));
-      const d=r.data?.result?.data??r.data?.result??{};const md=String(d.markdown||d.content||"");
-      const em=unique(md.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).slice(0,10);
-      const ph=unique(md.match(/(?:\+?\d[\d ().-]{7,}\d)/g)||[]).filter(x=>x.replace(/\D/g,"").length>=9&&x.replace(/\D/g,"").length<=15).slice(0,10);
-      const social:Record<string,string>={};const re=/https?:\/\/(?:www\.)?(?:instagram\.com|facebook\.com|linkedin\.com|tiktok\.com|youtube\.com|x\.com|twitter\.com|wa\.me)\/[A-Za-z0-9_./?=&%-]+/gi;
-      for(const u of md.match(re)||[]){const h=new URL(u).hostname.replace(/^www\./,"");const k=h==="wa.me"?"whatsapp":h.split(".")[0];if(!social[k])social[k]=u;}
-      const postcode=md.match(/(?:postcode|postal code|zip(?: code)?)\D{0,25}(\d{6})/i)?.[1]||null;
-      const maps=(md.match(/https?:\/\/[^\s)\]>"]+/g)||[]).find(x=>/google\.[^/]+\/maps|maps\.app\.goo\.gl/i.test(x))||null;
-      const patch:any={social_links:{...(row.social_links||{}),...social},source_evidence:{...(row.source_evidence||{}),scraped_url:row.website_url||row.source_url,scraped_at:new Date().toISOString(),firecrawl_event_id:r.data?.event?.id||null,extracted_emails:em,extracted_phone_candidates:ph,extracted_postcode:postcode,markdown_excerpt:md.slice(0,5000)},last_checked_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-      if(!row.email&&em.length)patch.email=em[0];if(!row.phone&&ph.length)patch.phone=ph[0];if(!row.whatsapp&&social.whatsapp)patch.whatsapp=social.whatsapp;if(!row.postcode&&postcode)patch.postcode=postcode;if(!row.google_business_url&&maps)patch.google_business_url=maps;
-      if(row.verification_status==="discovered")patch.verification_status="public_source_checked";
-      patch.ingest_status=(em.length||ph.length||Object.keys(social).length)?"needs_review":row.ingest_status;
-      const u=await supabase.from("resofit_external_business_sources" as any).update(patch).eq("id",row.id);if(u.error)throw u.error;
-      setNotice("Enriched "+row.business_name+": "+em.length+" email candidates, "+ph.length+" phone candidates, "+Object.keys(social).length+" social URLs. Review before outreach.");await load();
+      const result=await api({action:"external_enrich",id:row.id});
+      setNotice("Enriched "+row.business_name+": "+Number(result.emailCandidates||0)+" email candidates, "+Number(result.phoneCandidates||0)+" phone candidates, "+Number(result.socialCandidates||0)+" social URLs. Review before outreach.");await load();
     }catch(e){setError(e instanceof Error?e.message:"Scrape/enrichment failed.");}finally{setBusy("");}
   };
   const setStatus = async (row:Row,field:string,value:string) => {
-    if(!supabase || !privileged)return;setBusy("status");const r=await supabase.from("resofit_external_business_sources" as any).update({[field]:value,updated_at:new Date().toISOString()}).eq("id",row.id);if(r.error)setError(r.error.message);else setNotice("Status saved for "+row.business_name);await load();
+    if(!privileged)return;setBusy("status");
+    try{await api({action:"external_set_status",id:row.id,field,value});setNotice("Status saved for "+row.business_name);await load();}
+    catch(e){setError(e instanceof Error?e.message:"Status update failed.");}finally{setBusy("");}
   };
-  if(auth.loading)return <Gate title="Checking access" body="Verifying signed-in session." />;
-  if(!auth.session)return <Gate title="Sign in required" body="Sign in with your ResoFit account." />;
-  if(!auth.isSuperAdmin)return <Gate title="CEO / Super Admin access required" body="This dashboard is restricted to the verified CEO / Super Admin account." />;
-  if(!auth.twoFactorVerified)return <Gate title="MFA required" body="Complete verified MFA to access business contacts and onboarding controls." />;
   const visible=rows.filter(r=>(!q||[r.business_name,r.business_type,r.city,r.state,r.email,r.phone,r.website_url].join(" ").toLowerCase().includes(q.toLowerCase()))&&(filter==="all"||[r.verification_status,r.partnership_status,r.ingest_status,r.business_type].includes(filter)));
   return <main className="min-h-screen bg-[#08090b] text-white"><div className="mx-auto max-w-[1450px] space-y-5 px-4 py-6">
     <header className="rounded-3xl border border-amber-200/25 bg-white/[0.035] p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs uppercase tracking-[0.28em] text-amber-200">ResoFit · CEO resources</p><h1 className="mt-2 text-3xl font-semibold">External Business Sources</h1><p className="mt-2 max-w-3xl text-sm text-white/55">Commerce, gyms, pools, spas, wellness, supplements, booking services, suppliers and public business contacts. Discovered contacts remain unverified until reviewed.</p></div><div className="flex gap-2"><button onClick={()=>void load()} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-3 py-2 text-xs"><RefreshCw size={14}/>Refresh</button><button onClick={()=>void discover()} disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl bg-amber-200 px-3 py-2 text-xs font-bold text-black"><Search size={14}/>{busy==="discover"?"Searching…":"Discover with Firecrawl"}</button></div></div><CEOCommandNav active="sources" /><p className="mt-3 text-[10px] text-white/35">Signed in: {auth.email} · Last refreshed: {last}</p></header>
