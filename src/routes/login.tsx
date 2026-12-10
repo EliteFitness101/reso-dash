@@ -1,11 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase-browser";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
 function LoginPage() {
-  const navigate = useNavigate();
   const returnTo = (() => { const value = new URLSearchParams(window.location.search).get("next") || "/v12-engine"; return value.startsWith("/") && !value.startsWith("//") ? value : "/v12-engine"; })();
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
