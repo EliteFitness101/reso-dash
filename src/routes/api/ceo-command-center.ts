@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/ceo-command-center")({
           const thirtyDaysAgo = new Date(now);
           thirtyDaysAgo.setDate(now.getDate() - 30);
 
-          const [payments, subscribers, profiles, sources, highlights, assets, queue, captureJobs, supplierProfiles, supplierLeads, supplierFeeds, fulfillmentOrders, bigoHosts, recentHighlights, recentJobs, recentQueue] = await Promise.all([
+          const [payments, subscribers, profiles, sources, highlights, assets, queue, captureJobs, supplierProfiles, supplierLeads, supplierFeeds, fulfillmentOrders, bigoHosts, recentHighlights, recentJobs, recentQueue, externalSources, externalQueue] = await Promise.all([
             db.from("payments").select("gross_amount,status,paid_at,created_at").gte("created_at", thirtyDaysAgo.toISOString()).limit(5000),
             db.from("resoflex_subscribers").select("id,payment_status").limit(5000),
             db.from("profiles").select("id").limit(5000),
