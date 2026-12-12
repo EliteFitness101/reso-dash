@@ -9,35 +9,41 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CeoGrowthRouteImport } from './routes/ceo-growth'
-import { Route as V12EngineRouteImport } from './routes/v12-engine'
+import { Route as ShellRouteImport } from './routes/_shell'
 import { Route as BigoOpsRouteImport } from './routes/bigo-ops'
-import { Route as ShellUpsellsRouteImport } from './routes/_shell.upsells'
-import { Route as ShellTrainingRouteImport } from './routes/_shell.training'
-import { Route as ShellOnboardingRouteImport } from './routes/_shell.onboarding'
-import { Route as ShellMacrosRouteImport } from './routes/_shell.macros'
-import { Route as ShellCheckoutRouteImport } from './routes/_shell.checkout'
+import { Route as CeoCompoundRouteImport } from './routes/ceo-compound'
+import { Route as CeoGrowthRouteImport } from './routes/ceo-growth'
+import { Route as CeoGrowtjRouteImport } from './routes/ceo-growtj'
+import { Route as CeoTestTrialRouteImport } from './routes/ceo-test-trial'
+import { Route as DigitalProductsRouteImport } from './routes/digital-products'
+import { Route as ExperienceFactoryRouteImport } from './routes/experience-factory'
+import { Route as ExternalSourcesRouteImport } from './routes/external-sources'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as V12EngineRouteImport } from './routes/v12-engine'
 import { Route as ShellCheckinRouteImport } from './routes/_shell.checkin'
+import { Route as ShellCheckoutRouteImport } from './routes/_shell.checkout'
+import { Route as ShellMacrosRouteImport } from './routes/_shell.macros'
+import { Route as ShellOnboardingRouteImport } from './routes/_shell.onboarding'
+import { Route as ShellTodayRouteImport } from './routes/_shell.today'
+import { Route as ShellTrainerRouteImport } from './routes/_shell.trainer'
+import { Route as ShellTrainingRouteImport } from './routes/_shell.training'
+import { Route as ShellUpsellsRouteImport } from './routes/_shell.upsells'
+import { Route as ApiCeoCompoundVideoRouteImport } from './routes/api.ceo-compound-video'
+import { Route as ApiDigitalProductMediaGeneratorRouteImport } from './routes/api/digital-product-media-generator'
+import { Route as ApiDigitalProductMediaGeneratorHealthRouteImport } from './routes/api/digital-product-media-generator-health'
+import { Route as PaymentCallbackRouteImport } from './routes/payment.callback'
 
-const ShellRoute = ShellRouteImport.update({
-  id: '/_shell',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CeoGrowthRoute = CeoGrowthRouteImport.update({
-  id: '/ceo-growth',
-  path: '/ceo-growth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const V12EngineRoute = V12EngineRouteImport.update({
-  id: '/v12-engine',
-  path: '/v12-engine',
+const ShellRoute = ShellRouteImport.update({
+  id: '/_shell',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BigoOpsRoute = BigoOpsRouteImport.update({
@@ -45,24 +51,69 @@ const BigoOpsRoute = BigoOpsRouteImport.update({
   path: '/bigo-ops',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShellUpsellsRoute = ShellUpsellsRouteImport.update({
-  id: '/upsells',
-  path: '/upsells',
-  getParentRoute: () => ShellRoute,
+const CeoCompoundRoute = CeoCompoundRouteImport.update({
+  id: '/ceo-compound',
+  path: '/ceo-compound',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellTrainingRoute = ShellTrainingRouteImport.update({
-  id: '/training',
-  path: '/training',
-  getParentRoute: () => ShellRoute,
+const CeoGrowthRoute = CeoGrowthRouteImport.update({
+  id: '/ceo-growth',
+  path: '/ceo-growth',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellOnboardingRoute = ShellOnboardingRouteImport.update({
-  id: '/onboarding',
-  path: '/onboarding',
-  getParentRoute: () => ShellRoute,
+const CeoGrowtjRoute = CeoGrowtjRouteImport.update({
+  id: '/ceo-growtj',
+  path: '/ceo-growtj',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const ShellMacrosRoute = ShellMacrosRouteImport.update({
-  id: '/macros',
-  path: '/macros',
+const CeoTestTrialRoute = CeoTestTrialRouteImport.update({
+  id: '/ceo-test-trial',
+  path: '/ceo-test-trial',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DigitalProductsRoute = DigitalProductsRouteImport.update({
+  id: '/digital-products',
+  path: '/digital-products',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperienceFactoryRoute = ExperienceFactoryRouteImport.update({
+  id: '/experience-factory',
+  path: '/experience-factory',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExternalSourcesRoute = ExternalSourcesRouteImport.update({
+  id: '/external-sources',
+  path: '/external-sources',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V12EngineRoute = V12EngineRouteImport.update({
+  id: '/v12-engine',
+  path: '/v12-engine',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShellCheckinRoute = ShellCheckinRouteImport.update({
+  id: '/checkin',
+  path: '/checkin',
   getParentRoute: () => ShellRoute,
 } as any)
 const ShellCheckoutRoute = ShellCheckoutRouteImport.update({
@@ -70,107 +121,257 @@ const ShellCheckoutRoute = ShellCheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => ShellRoute,
 } as any)
-const ShellCheckinRoute = ShellCheckinRouteImport.update({
-  id: '/checkin',
-  path: '/checkin',
+const ShellMacrosRoute = ShellMacrosRouteImport.update({
+  id: '/macros',
+  path: '/macros',
   getParentRoute: () => ShellRoute,
+} as any)
+const ShellOnboardingRoute = ShellOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellTodayRoute = ShellTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellTrainerRoute = ShellTrainerRouteImport.update({
+  id: '/trainer',
+  path: '/trainer',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellTrainingRoute = ShellTrainingRouteImport.update({
+  id: '/training',
+  path: '/training',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ShellUpsellsRoute = ShellUpsellsRouteImport.update({
+  id: '/upsells',
+  path: '/upsells',
+  getParentRoute: () => ShellRoute,
+} as any)
+const ApiCeoCompoundVideoRoute = ApiCeoCompoundVideoRouteImport.update({
+  id: '/api/ceo-compound-video',
+  path: '/api/ceo-compound-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDigitalProductMediaGeneratorRoute =
+  ApiDigitalProductMediaGeneratorRouteImport.update({
+    id: '/api/digital-product-media-generator',
+    path: '/api/digital-product-media-generator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiDigitalProductMediaGeneratorHealthRoute =
+  ApiDigitalProductMediaGeneratorHealthRouteImport.update({
+    id: '/api/digital-product-media-generator-health',
+    path: '/api/digital-product-media-generator-health',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const PaymentCallbackRoute = PaymentCallbackRouteImport.update({
+  id: '/payment/callback',
+  path: '/payment/callback',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/ceo-growth': typeof CeoGrowthRoute
-  '/v12-engine': typeof V12EngineRoute
   '/bigo-ops': typeof BigoOpsRoute
+  '/ceo-compound': typeof CeoCompoundRoute
+  '/ceo-growth': typeof CeoGrowthRoute
+  '/ceo-growtj': typeof CeoGrowtjRoute
+  '/ceo-test-trial': typeof CeoTestTrialRoute
+  '/digital-products': typeof DigitalProductsRoute
+  '/experience-factory': typeof ExperienceFactoryRoute
+  '/external-sources': typeof ExternalSourcesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/v12-engine': typeof V12EngineRoute
   '/checkin': typeof ShellCheckinRoute
   '/checkout': typeof ShellCheckoutRoute
   '/macros': typeof ShellMacrosRoute
   '/onboarding': typeof ShellOnboardingRoute
+  '/today': typeof ShellTodayRoute
+  '/trainer': typeof ShellTrainerRoute
   '/training': typeof ShellTrainingRoute
   '/upsells': typeof ShellUpsellsRoute
+  '/api/ceo-compound-video': typeof ApiCeoCompoundVideoRoute
+  '/api/digital-product-media-generator': typeof ApiDigitalProductMediaGeneratorRoute
+  '/api/digital-product-media-generator-health': typeof ApiDigitalProductMediaGeneratorHealthRoute
+  '/payment/callback': typeof PaymentCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/ceo-growth': typeof CeoGrowthRoute
-  '/v12-engine': typeof V12EngineRoute
   '/bigo-ops': typeof BigoOpsRoute
+  '/ceo-compound': typeof CeoCompoundRoute
+  '/ceo-growth': typeof CeoGrowthRoute
+  '/ceo-growtj': typeof CeoGrowtjRoute
+  '/ceo-test-trial': typeof CeoTestTrialRoute
+  '/digital-products': typeof DigitalProductsRoute
+  '/experience-factory': typeof ExperienceFactoryRoute
+  '/external-sources': typeof ExternalSourcesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/v12-engine': typeof V12EngineRoute
   '/checkin': typeof ShellCheckinRoute
   '/checkout': typeof ShellCheckoutRoute
   '/macros': typeof ShellMacrosRoute
   '/onboarding': typeof ShellOnboardingRoute
+  '/today': typeof ShellTodayRoute
+  '/trainer': typeof ShellTrainerRoute
   '/training': typeof ShellTrainingRoute
   '/upsells': typeof ShellUpsellsRoute
+  '/api/ceo-compound-video': typeof ApiCeoCompoundVideoRoute
+  '/api/digital-product-media-generator': typeof ApiDigitalProductMediaGeneratorRoute
+  '/api/digital-product-media-generator-health': typeof ApiDigitalProductMediaGeneratorHealthRoute
+  '/payment/callback': typeof PaymentCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/ceo-growth': typeof CeoGrowthRoute
-  '/v12-engine': typeof V12EngineRoute
-  '/bigo-ops': typeof BigoOpsRoute
   '/_shell': typeof ShellRouteWithChildren
+  '/bigo-ops': typeof BigoOpsRoute
+  '/ceo-compound': typeof CeoCompoundRoute
+  '/ceo-growth': typeof CeoGrowthRoute
+  '/ceo-growtj': typeof CeoGrowtjRoute
+  '/ceo-test-trial': typeof CeoTestTrialRoute
+  '/digital-products': typeof DigitalProductsRoute
+  '/experience-factory': typeof ExperienceFactoryRoute
+  '/external-sources': typeof ExternalSourcesRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/v12-engine': typeof V12EngineRoute
   '/_shell/checkin': typeof ShellCheckinRoute
   '/_shell/checkout': typeof ShellCheckoutRoute
   '/_shell/macros': typeof ShellMacrosRoute
   '/_shell/onboarding': typeof ShellOnboardingRoute
+  '/_shell/today': typeof ShellTodayRoute
+  '/_shell/trainer': typeof ShellTrainerRoute
   '/_shell/training': typeof ShellTrainingRoute
   '/_shell/upsells': typeof ShellUpsellsRoute
+  '/api/ceo-compound-video': typeof ApiCeoCompoundVideoRoute
+  '/api/digital-product-media-generator': typeof ApiDigitalProductMediaGeneratorRoute
+  '/api/digital-product-media-generator-health': typeof ApiDigitalProductMediaGeneratorHealthRoute
+  '/payment/callback': typeof PaymentCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/ceo-growth'
-    | '/v12-engine'
     | '/bigo-ops'
+    | '/ceo-compound'
+    | '/ceo-growth'
+    | '/ceo-growtj'
+    | '/ceo-test-trial'
+    | '/digital-products'
+    | '/experience-factory'
+    | '/external-sources'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
+    | '/signup'
+    | '/v12-engine'
     | '/checkin'
     | '/checkout'
     | '/macros'
     | '/onboarding'
+    | '/today'
+    | '/trainer'
     | '/training'
     | '/upsells'
+    | '/api/ceo-compound-video'
+    | '/api/digital-product-media-generator'
+    | '/api/digital-product-media-generator-health'
+    | '/payment/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/ceo-growth'
-    | '/v12-engine'
     | '/bigo-ops'
+    | '/ceo-compound'
+    | '/ceo-growth'
+    | '/ceo-growtj'
+    | '/ceo-test-trial'
+    | '/digital-products'
+    | '/experience-factory'
+    | '/external-sources'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
+    | '/signup'
+    | '/v12-engine'
     | '/checkin'
     | '/checkout'
     | '/macros'
     | '/onboarding'
+    | '/today'
+    | '/trainer'
     | '/training'
     | '/upsells'
+    | '/api/ceo-compound-video'
+    | '/api/digital-product-media-generator'
+    | '/api/digital-product-media-generator-health'
+    | '/payment/callback'
   id:
     | '__root__'
     | '/'
-    | '/ceo-growth'
-    | '/v12-engine'
-    | '/bigo-ops'
     | '/_shell'
+    | '/bigo-ops'
+    | '/ceo-compound'
+    | '/ceo-growth'
+    | '/ceo-growtj'
+    | '/ceo-test-trial'
+    | '/digital-products'
+    | '/experience-factory'
+    | '/external-sources'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
+    | '/signup'
+    | '/v12-engine'
     | '/_shell/checkin'
     | '/_shell/checkout'
     | '/_shell/macros'
     | '/_shell/onboarding'
+    | '/_shell/today'
+    | '/_shell/trainer'
     | '/_shell/training'
     | '/_shell/upsells'
+    | '/api/ceo-compound-video'
+    | '/api/digital-product-media-generator'
+    | '/api/digital-product-media-generator-health'
+    | '/payment/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CeoGrowthRoute: typeof CeoGrowthRoute
-  V12EngineRoute: typeof V12EngineRoute
-  BigoOpsRoute: typeof BigoOpsRoute
   ShellRoute: typeof ShellRouteWithChildren
+  BigoOpsRoute: typeof BigoOpsRoute
+  CeoCompoundRoute: typeof CeoCompoundRoute
+  CeoGrowthRoute: typeof CeoGrowthRoute
+  CeoGrowtjRoute: typeof CeoGrowtjRoute
+  CeoTestTrialRoute: typeof CeoTestTrialRoute
+  DigitalProductsRoute: typeof DigitalProductsRoute
+  ExperienceFactoryRoute: typeof ExperienceFactoryRoute
+  ExternalSourcesRoute: typeof ExternalSourcesRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SignupRoute: typeof SignupRoute
+  V12EngineRoute: typeof V12EngineRoute
+  ApiCeoCompoundVideoRoute: typeof ApiCeoCompoundVideoRoute
+  ApiDigitalProductMediaGeneratorRoute: typeof ApiDigitalProductMediaGeneratorRoute
+  ApiDigitalProductMediaGeneratorHealthRoute: typeof ApiDigitalProductMediaGeneratorHealthRoute
+  PaymentCallbackRoute: typeof PaymentCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/_shell': {
-      id: '/_shell'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof ShellRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -178,18 +379,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ceo-growth': {
-      id: '/ceo-growth'
-      path: '/ceo-growth'
-      fullPath: '/ceo-growth'
-      preLoaderRoute: typeof CeoGrowthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/v12-engine': {
-      id: '/v12-engine'
-      path: '/v12-engine'
-      fullPath: '/v12-engine'
-      preLoaderRoute: typeof V12EngineRouteImport
+    '/_shell': {
+      id: '/_shell'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof ShellRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bigo-ops': {
@@ -199,32 +393,95 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BigoOpsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_shell/upsells': {
-      id: '/_shell/upsells'
-      path: '/upsells'
-      fullPath: '/upsells'
-      preLoaderRoute: typeof ShellUpsellsRouteImport
-      parentRoute: typeof ShellRoute
+    '/ceo-compound': {
+      id: '/ceo-compound'
+      path: '/ceo-compound'
+      fullPath: '/ceo-compound'
+      preLoaderRoute: typeof CeoCompoundRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/training': {
-      id: '/_shell/training'
-      path: '/training'
-      fullPath: '/training'
-      preLoaderRoute: typeof ShellTrainingRouteImport
-      parentRoute: typeof ShellRoute
+    '/ceo-growth': {
+      id: '/ceo-growth'
+      path: '/ceo-growth'
+      fullPath: '/ceo-growth'
+      preLoaderRoute: typeof CeoGrowthRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/onboarding': {
-      id: '/_shell/onboarding'
-      path: '/onboarding'
-      fullPath: '/onboarding'
-      preLoaderRoute: typeof ShellOnboardingRouteImport
-      parentRoute: typeof ShellRoute
+    '/ceo-growtj': {
+      id: '/ceo-growtj'
+      path: '/ceo-growtj'
+      fullPath: '/ceo-growtj'
+      preLoaderRoute: typeof CeoGrowtjRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_shell/macros': {
-      id: '/_shell/macros'
-      path: '/macros'
-      fullPath: '/macros'
-      preLoaderRoute: typeof ShellMacrosRouteImport
+    '/ceo-test-trial': {
+      id: '/ceo-test-trial'
+      path: '/ceo-test-trial'
+      fullPath: '/ceo-test-trial'
+      preLoaderRoute: typeof CeoTestTrialRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/digital-products': {
+      id: '/digital-products'
+      path: '/digital-products'
+      fullPath: '/digital-products'
+      preLoaderRoute: typeof DigitalProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experience-factory': {
+      id: '/experience-factory'
+      path: '/experience-factory'
+      fullPath: '/experience-factory'
+      preLoaderRoute: typeof ExperienceFactoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/external-sources': {
+      id: '/external-sources'
+      path: '/external-sources'
+      fullPath: '/external-sources'
+      preLoaderRoute: typeof ExternalSourcesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v12-engine': {
+      id: '/v12-engine'
+      path: '/v12-engine'
+      fullPath: '/v12-engine'
+      preLoaderRoute: typeof V12EngineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_shell/checkin': {
+      id: '/_shell/checkin'
+      path: '/checkin'
+      fullPath: '/checkin'
+      preLoaderRoute: typeof ShellCheckinRouteImport
       parentRoute: typeof ShellRoute
     }
     '/_shell/checkout': {
@@ -234,12 +491,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShellCheckoutRouteImport
       parentRoute: typeof ShellRoute
     }
-    '/_shell/checkin': {
-      id: '/_shell/checkin'
-      path: '/checkin'
-      fullPath: '/checkin'
-      preLoaderRoute: typeof ShellCheckinRouteImport
+    '/_shell/macros': {
+      id: '/_shell/macros'
+      path: '/macros'
+      fullPath: '/macros'
+      preLoaderRoute: typeof ShellMacrosRouteImport
       parentRoute: typeof ShellRoute
+    }
+    '/_shell/onboarding': {
+      id: '/_shell/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof ShellOnboardingRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/today': {
+      id: '/_shell/today'
+      path: '/today'
+      fullPath: '/today'
+      preLoaderRoute: typeof ShellTodayRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/trainer': {
+      id: '/_shell/trainer'
+      path: '/trainer'
+      fullPath: '/trainer'
+      preLoaderRoute: typeof ShellTrainerRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/training': {
+      id: '/_shell/training'
+      path: '/training'
+      fullPath: '/training'
+      preLoaderRoute: typeof ShellTrainingRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/_shell/upsells': {
+      id: '/_shell/upsells'
+      path: '/upsells'
+      fullPath: '/upsells'
+      preLoaderRoute: typeof ShellUpsellsRouteImport
+      parentRoute: typeof ShellRoute
+    }
+    '/api/ceo-compound-video': {
+      id: '/api/ceo-compound-video'
+      path: '/api/ceo-compound-video'
+      fullPath: '/api/ceo-compound-video'
+      preLoaderRoute: typeof ApiCeoCompoundVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/digital-product-media-generator': {
+      id: '/api/digital-product-media-generator'
+      path: '/api/digital-product-media-generator'
+      fullPath: '/api/digital-product-media-generator'
+      preLoaderRoute: typeof ApiDigitalProductMediaGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/digital-product-media-generator-health': {
+      id: '/api/digital-product-media-generator-health'
+      path: '/api/digital-product-media-generator-health'
+      fullPath: '/api/digital-product-media-generator-health'
+      preLoaderRoute: typeof ApiDigitalProductMediaGeneratorHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/payment/callback': {
+      id: '/payment/callback'
+      path: '/payment/callback'
+      fullPath: '/payment/callback'
+      preLoaderRoute: typeof PaymentCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -249,6 +569,8 @@ interface ShellRouteChildren {
   ShellCheckoutRoute: typeof ShellCheckoutRoute
   ShellMacrosRoute: typeof ShellMacrosRoute
   ShellOnboardingRoute: typeof ShellOnboardingRoute
+  ShellTodayRoute: typeof ShellTodayRoute
+  ShellTrainerRoute: typeof ShellTrainerRoute
   ShellTrainingRoute: typeof ShellTrainingRoute
   ShellUpsellsRoute: typeof ShellUpsellsRoute
 }
@@ -258,6 +580,8 @@ const ShellRouteChildren: ShellRouteChildren = {
   ShellCheckoutRoute: ShellCheckoutRoute,
   ShellMacrosRoute: ShellMacrosRoute,
   ShellOnboardingRoute: ShellOnboardingRoute,
+  ShellTodayRoute: ShellTodayRoute,
+  ShellTrainerRoute: ShellTrainerRoute,
   ShellTrainingRoute: ShellTrainingRoute,
   ShellUpsellsRoute: ShellUpsellsRoute,
 }
@@ -266,10 +590,25 @@ const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CeoGrowthRoute: CeoGrowthRoute,
-  V12EngineRoute: V12EngineRoute,
-  BigoOpsRoute: BigoOpsRoute,
   ShellRoute: ShellRouteWithChildren,
+  BigoOpsRoute: BigoOpsRoute,
+  CeoCompoundRoute: CeoCompoundRoute,
+  CeoGrowthRoute: CeoGrowthRoute,
+  CeoGrowtjRoute: CeoGrowtjRoute,
+  CeoTestTrialRoute: CeoTestTrialRoute,
+  DigitalProductsRoute: DigitalProductsRoute,
+  ExperienceFactoryRoute: ExperienceFactoryRoute,
+  ExternalSourcesRoute: ExternalSourcesRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SignupRoute: SignupRoute,
+  V12EngineRoute: V12EngineRoute,
+  ApiCeoCompoundVideoRoute: ApiCeoCompoundVideoRoute,
+  ApiDigitalProductMediaGeneratorRoute: ApiDigitalProductMediaGeneratorRoute,
+  ApiDigitalProductMediaGeneratorHealthRoute:
+    ApiDigitalProductMediaGeneratorHealthRoute,
+  PaymentCallbackRoute: PaymentCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
