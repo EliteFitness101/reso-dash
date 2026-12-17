@@ -136,7 +136,7 @@ function OmniDashboard() {
           ))}
         </div>
 
-        {updatedAt && <p className="mt-2 text-[10px] text-white/35">Last refresh: {new Date(updatedAt).toLocaleString()} · Read-only dashboard</p>}
+        {updatedAt && <p className="mt-2 text-[10px] text-white/35">Last refresh: {new Date(updatedAt).toLocaleString()} · Observation mode · audit snapshots persisted</p>}
         {Object.values(actions).some((item) => item.error) && (
           <div role="status" className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/5 p-3 text-xs text-amber-100/80">
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
