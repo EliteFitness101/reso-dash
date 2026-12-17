@@ -30,7 +30,7 @@ const panels = [
 type Panel = (typeof panels)[number]["id"];
 
 function OmniDashboard() {
-  const { user, loading: authLoading, isAdmin, isSuperAdmin } = useAuth();
+  const { user, loading: authLoading, isAdmin, isSuperAdmin, signInWithMagicLink } = useAuth();
   const [panel, setPanel] = useState<Panel>("overview");
   const [actions, setActions] = useState(EMPTY);
   const [refreshing, setRefreshing] = useState(false);
@@ -99,7 +99,7 @@ function OmniDashboard() {
   }), [status, dbInventory, agents.length, inventory]);
 
   if (authLoading) return <LoadingScreen label="Verifying your ChatB2K administrator session…" />;
-  if (!authorized) return <AccessDenied />;
+  if (!authorized) return <AccessDenied email={email} signedIn={Boolean(user)} signInWithMagicLink={signInWithMagicLink} />;
   if (!supabase) return <ErrorScreen message="Supabase browser configuration is missing. No control-plane request was sent." />;
 
   return (
@@ -282,4 +282,45 @@ function DataGroups({ value }: { value: Record<string, Record<string, number>> }
 function EmptyState({ text }: { text: string }) { return <div className="mt-4 rounded-xl border border-dashed border-white/15 p-4 text-xs leading-5 text-white/40">{text}</div>; }
 function LoadingScreen({ label }: { label: string }) { return <main className="flex min-h-dvh items-center justify-center bg-[#090909] px-5 text-sm text-white/60"><RefreshCw size={16} className="mr-2 animate-spin text-[#c7a96b]" />{label}</main>; }
 function ErrorScreen({ message }: { message: string }) { return <main className="flex min-h-dvh items-center justify-center bg-[#090909] px-5 text-center text-sm text-red-200"><AlertTriangle size={17} className="mr-2" />{message}</main>; }
-function AccessDenied() { return <main className="flex min-h-dvh items-center justify-center bg-[#090909] px-5 text-[#f5f0e6]"><div className="max-w-md rounded-2xl border border-red-400/20 bg-white/[0.035] p-6"><ShieldCheck size={22} className="text-red-200" /><h1 className="mt-3 text-lg font-semibold">Administrator access required</h1><p className="mt-2 text-sm leading-6 text-white/55">ChatB2K Omni operations are restricted to authorized administrator sessions. Sign in with an approved account to continue.</p></div></main>; }
+function AccessDenied({ email, signedIn, signInWithMagicLink }: { email: string; signedIn: boolean; signInWithMagicLink: (email: string) => Promise<{ error: string | null }> }) {
+  const [address, setAddress] = useState(email);
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSending(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const result = await signInWithMagicLink(address);
+      if (result.error) setError(result.error);
+      else setMessage("Sign-in link sent. Check your inbox and open the link on this device.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the sign-in link.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return <main className="flex min-h-dvh items-center justify-center bg-[#090909] px-5 text-[#f5f0e6]">
+    <div className="w-full max-w-md rounded-2xl border border-[#b99a5b]/25 bg-white/[0.035] p-6 shadow-2xl shadow-black/30">
+      <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#b99a5b]/40 bg-[#b99a5b]/10 text-[#d8bd82]"><ShieldCheck size={22} /></div>
+      <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.25em] text-[#c5a96b]">ChatB2K · Secure access</p>
+      <h1 className="mt-2 text-xl font-semibold">Sign in to Omni Orchestrator</h1>
+      <p className="mt-2 text-sm leading-6 text-white/55">{signedIn ? `The current session (${email}) does not have Omni administrator access. Sign in with an approved administrator email.` : "Omni operations are restricted to authorized administrator sessions. Request a secure sign-in link to continue."}</p>
+      <form onSubmit={submit} className="mt-5 space-y-3">
+        <label htmlFor="omni-signin-email" className="block text-xs font-medium text-white/65">Administrator email</label>
+        <input id="omni-signin-email" type="email" autoComplete="email" required value={address} onChange={(event) => setAddress(event.target.value)} placeholder="you@example.com" className="w-full rounded-xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-[#c7a96b]/70" />
+        <button type="submit" disabled={sending || !address.trim()} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#c7a96b]/60 bg-[#b99a5b] px-4 py-3 text-sm font-semibold text-[#17130b] transition hover:bg-[#d1b574] disabled:cursor-not-allowed disabled:opacity-50">
+          {sending ? <RefreshCw size={15} className="animate-spin" /> : <LockKeyhole size={15} />}
+          {sending ? "Sending secure link…" : "Sign in with email"}
+        </button>
+      </form>
+      {message && <p role="status" className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-400/5 p-3 text-xs leading-5 text-emerald-200">{message}</p>}
+      {error && <p role="alert" className="mt-3 rounded-lg border border-red-400/20 bg-red-400/5 p-3 text-xs leading-5 text-red-200">{error}</p>}
+      <p className="mt-4 text-[10px] leading-5 text-white/35">Access is granted only after the authenticated session passes the existing administrator authorization checks.</p>
+    </div>
+  </main>;
+}
