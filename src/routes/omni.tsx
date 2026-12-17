@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Activity, AlertTriangle, ArrowDownToLine, Bot, CheckCircle2, CircleHelp,
-  Clock3, Command, Database, ExternalLink, Eye, GitBranch, LayoutDashboard,
+  Command, Database, ExternalLink, GitBranch, LayoutDashboard,
   LockKeyhole, Network, Plug, RefreshCw, ShieldCheck, ShoppingBag, Workflow,
   XCircle,
 } from "lucide-react";
